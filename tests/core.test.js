@@ -252,7 +252,7 @@ export function runCoreTests() {
   }
 
   console.log("--------------------------------");
-  console.log(`RESULT: ${passed} passed / ${failed} failed`);
+ console.log("RESULT: " + passed + " passed / " + failed + " failed");
   console.log("--------------------------------");
 
   return {
