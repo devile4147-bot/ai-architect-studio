@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>AI Architect Studio — BIM Pro + QR Share</title>
+<title>AI Architect Studio — BIM Pro + QR Share + 3D Walk</title>
 <script type="importmap">
 {
   "imports": {
@@ -43,6 +43,10 @@ input,select{background:#182233;color:#fff;border:1px solid #30425c;padding:6px 
 canvas#plan2d{width:100%;height:100%;display:block;touch-action:none;background:#eef2f6}
 #view3d{width:100%;height:100%;position:relative;touch-action:none}
 #view3d canvas{width:100%;height:100%;display:block}
+.walk-hud{position:absolute;top:10px;left:10px;display:flex;gap:5px;flex-wrap:wrap;z-index:6}
+.walk-status{position:absolute;bottom:14px;left:144px;background:rgba(13,19,29,.88);border:1px solid #334866;color:#cbd5e1;padding:5px 9px;border-radius:8px;font-size:11px;z-index:6;pointer-events:none}
+.joystick-zone{position:absolute;bottom:16px;left:16px;width:116px;height:116px;border-radius:50%;background:rgba(19,28,43,.78);border:1.5px solid rgba(217,155,62,.75);touch-action:none;z-index:7;display:flex;align-items:center;justify-content:center}
+.joystick-knob{width:46px;height:46px;border-radius:50%;background:#d99b3e;box-shadow:0 2px 10px rgba(0,0,0,.45);transform:translate(0,0);pointer-events:none}
 .live-hud{position:absolute;bottom:10px;right:10px;background:rgba(13,19,29,0.9);border:1px solid #d99b3e;color:#f8fafc;padding:6px 10px;border-radius:8px;font-size:11.5px;pointer-events:none;z-index:5}
 .right-panel{background:#111825;border-right:1px solid #243349;padding:10px;overflow-y:auto}
 .card{background:#182234;border:1px solid #2a3b54;border-radius:9px;padding:9px;margin-bottom:9px}
@@ -64,7 +68,7 @@ label{display:block;font-size:11px;color:#b8c7dc;margin:5px 0 2px}
   .left-bar{height:60vh}
 }
 @media print{
-  header,.left-bar,.right-panel,.vcb-bar,.ctx-bar,.live-hud,#view3d{display:none!important}
+  header,.left-bar,.right-panel,.vcb-bar,.ctx-bar,.live-hud,.walk-hud,.joystick-zone,.walk-status,#view3d{display:none!important}
   .shell{display:block;height:auto}
   canvas#plan2d{display:block!important;width:100%!important;height:auto!important;border:1px solid #000}
 }
@@ -128,7 +132,18 @@ label{display:block;font-size:11px;color:#b8c7dc;margin:5px 0 2px}
 
     <div class="viewport-wrap">
       <canvas id="plan2d" width="1200" height="780"></canvas>
-      <div id="view3d" class="hidden"></div>
+      <div id="view3d" class="hidden">
+        <div class="walk-hud">
+          <button class="secondary" id="walkToggleBtn" onclick="toggleWalkMode()">مشي Walk: إيقاف</button>
+          <button class="secondary" onclick="resetWalkStart()">نقطة البداية</button>
+          <button class="secondary" onclick="cycleFloor3D()">تبديل الطابق</button>
+          <button class="secondary" id="gyroToggleBtn" onclick="toggleGyro()">جيروسكوب: إيقاف</button>
+        </div>
+        <div class="joystick-zone hidden" id="walkJoystick" aria-label="Joystick">
+          <div class="joystick-knob" id="walkKnob"></div>
+        </div>
+        <div class="walk-status hidden" id="walkStatus">تصادم نشط (0.35m)</div>
+      </div>
       <div class="live-hud" id="liveHud">جاهز</div>
     </div>
   </main>
@@ -186,6 +201,8 @@ const STORAGE_KEY = 'architectProjects';
 const DRAFT_KEY = 'architectAutoDraft_v1';
 const SHARE_META_KEY = 'architectSharePolicies_v1';
 const SCALE = 42;
+const EYE_HEIGHT = 1.65;
+const PLAYER_RADIUS = 0.35;
 
 const TOOLS = [
   { group:'A. التحديد والرسم', id:'select', name:'تحديد Select', key:'S', hint:'انقر لتحديد عنصر' },
@@ -221,11 +238,8 @@ function parseMetricInput(raw, defaultUnit='m'){
   const s=String(raw).trim().toLowerCase().replace(/\s+/g,'');
   const m=s.match(/^(-?\d+(?:\.\d+)?)(mm|cm|m)?$/);
   if(!m)return null;
-  const val=parseFloat(m[1]);
-  const unit=m[2]||defaultUnit;
-  if(unit==='mm')return val/1000;
-  if(unit==='cm')return val/100;
-  return val;
+  const val=parseFloat(m[1]), unit=m[2]||defaultUnit;
+  return unit==='mm'?val/1000:unit==='cm'?val/100:val;
 }
 function fmtLen(meters){
   const u=document.getElementById('unitDisplay')?.value||'m';
@@ -235,9 +249,7 @@ function fmtLen(meters){
 let projects = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
 if(!projects.length){
   projects=[{
-    id:Date.now(),
-    name:'فيلا كركوك BIM',
-    dirty:false,
+    id:Date.now(), name:'فيلا كركوك BIM', dirty:false,
     model:{
       walls:[
         {id:'w1',level:0,x1:-5,z1:-3.5,x2:5,z2:-3.5,heightM:3.0,thicknessCm:20,type:'external',material:'plaster',layer:'walls',openings:[]},
@@ -256,6 +268,7 @@ let currentProject = savedDraft?.project || projects[0];
 let activeTool='wall', viewMode='2d', selectedRef=null, isReadOnly=false;
 let undoStack=[], redoStack=[], dragStart=null, dragCurrent=null, tapeMeasure=null;
 let scene,camera,renderer,controls,modelGroup,threeReady=false;
+let walkMode=false, gyroEnabled=false, joyVec={x:0,y:0}, joyPointerId=null;
 const canvas2d=document.getElementById('plan2d'), ctx2d=canvas2d.getContext('2d');
 
 function setNotice(msg){ document.getElementById('safetyNotice').textContent = msg || ''; }
@@ -265,207 +278,169 @@ function pushUndo(){ if(isReadOnly)return; undoStack.push(JSON.stringify(current
 window.undo=()=>{ if(isReadOnly||!undoStack.length)return; redoStack.push(JSON.stringify(currentProject.model)); currentProject.model=JSON.parse(undoStack.pop()); selectedRef=null; syncAll(); };
 window.redo=()=>{ if(isReadOnly||!redoStack.length)return; undoStack.push(JSON.stringify(currentProject.model)); currentProject.model=JSON.parse(redoStack.pop()); selectedRef=null; syncAll(); };
 
-function autoSaveDraft(){
-  if(isReadOnly)return;
-  localStorage.setItem(DRAFT_KEY, JSON.stringify({at:Date.now(), project:currentProject}));
-  document.getElementById('draftStatus').textContent = 'مسودة تلقائية ✓';
-}
-setInterval(()=>{ if(!isReadOnly && currentProject?.dirty) autoSaveDraft(); }, 5000);
+function autoSaveDraft(){ if(isReadOnly)return; localStorage.setItem(DRAFT_KEY,JSON.stringify({at:Date.now(),project:currentProject})); document.getElementById('draftStatus').textContent='مسودة تلقائية ✓'; }
+setInterval(()=>{ if(!isReadOnly&&currentProject?.dirty)autoSaveDraft(); },5000);
 
 function clampWallOpenings(wall){
-  const len = Math.hypot(wall.x2-wall.x1, wall.z2-wall.z1);
-  const margin = 0.25, usable = Math.max(0, len - margin*2);
-  let curEnd = margin;
-  const cleaned = [];
+  const len=Math.hypot(wall.x2-wall.x1,wall.z2-wall.z1), margin=0.25, usable=Math.max(0,len-margin*2);
+  let curEnd=margin; const cleaned=[];
   for(const op of [...wall.openings].sort((a,b)=>a.offsetM-b.offsetM)){
-    let wM = Math.min(op.widthM, usable);
-    if(wM < 0.4){ setNotice('تنبيه: تم تقليص فتحة لتناسب طول الجدار'); continue; }
-    let start = Math.max(margin, op.offsetM - wM/2);
-    if(start < curEnd){ setNotice('تنبيه: تم منع تداخل فتحتين على نفس الجدار'); start = curEnd; }
-    if(start + wM > len - margin) wM = Math.max(0.4, (len - margin) - start);
-    if(start + wM <= len - margin + 0.01){
-      cleaned.push({...op, widthM:+wM.toFixed(2), offsetM:+(start + wM/2).toFixed(2), heightM:Math.min(op.heightM, wall.heightM - (op.sillM||0) - 0.2)});
-      curEnd = start + wM + 0.2;
-    }
+    let wM=Math.min(op.widthM,usable); if(wM<0.4){setNotice('تنبيه: تم تقليص فتحة لتناسب طول الجدار');continue;}
+    let start=Math.max(margin,op.offsetM-wM/2);
+    if(start<curEnd){setNotice('تنبيه: تم منع تداخل فتحتين على نفس الجدار');start=curEnd;}
+    if(start+wM>len-margin)wM=Math.max(0.4,(len-margin)-start);
+    if(start+wM<=len-margin+0.01){cleaned.push({...op,widthM:+wM.toFixed(2),offsetM:+(start+wM/2).toFixed(2),heightM:Math.min(op.heightM,wall.heightM-(op.sillM||0)-0.2)});curEnd=start+wM+0.2;}
   }
-  wall.openings = cleaned;
+  wall.openings=cleaned;
 }
 
-// --- Phase 6A: Share Policy & QR Modal ---
-function createShareId(){
-  const bytes = new Uint8Array(8);
-  crypto.getRandomValues(bytes);
-  return 'shr_' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
-}
-function hashPasswordSimple(pwd){
-  let h = 2166136261;
-  const s = String(pwd || '');
-  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return (h >>> 0).toString(16);
-}
-function buildViewerSnapshot(project, policy){
-  return {
-    shareId: policy.shareId,
-    projectName: project?.name || 'مشروع معماري',
-    exportedAt: new Date().toISOString(),
-    permissions: {
-      mode: policy.mode,
-      expiresAt: policy.expiresAt || null,
-      revoked: Boolean(policy.revoked),
-      allowDownload: Boolean(policy.allowDownload),
-      allowVR: Boolean(policy.allowVR)
-    },
-    model: JSON.parse(JSON.stringify(project?.model || { walls:[], elements:[], layers:{} }))
-  };
-}
-function loadSharePolicies(){ try{ return JSON.parse(localStorage.getItem(SHARE_META_KEY)||'{}'); }catch{ return {}; } }
-function saveSharePolicy(projectId, policy){ const all=loadSharePolicies(); all[String(projectId)]=policy; localStorage.setItem(SHARE_META_KEY,JSON.stringify(all)); }
-function buildShareUrl(shareId){
-  const u = new URL(window.location.href);
-  u.searchParams.set('share', shareId);
-  u.searchParams.set('view', 'readonly');
-  return u.toString();
-}
-function drawFallbackQrCanvas(canvas, text){
-  const ctx=canvas.getContext('2d'), size=canvas.width, cells=21, cell=Math.floor(size/cells);
-  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,size,size); ctx.fillStyle='#0f172a';
-  let seed=0; for(let i=0;i<text.length;i++) seed=(seed*31+text.charCodeAt(i))>>>0;
-  for(let r=0;r<cells;r++)for(let c=0;c<cells;c++){
-    const f=(r<7&&c<7)||(r<7&&c>=cells-7)||(r>=cells-7&&c<7);
-    const bit=f?(r===0||r===6||c===0||c===6||(r>=2&&r<=4&&c>=2&&c<=4)):(((seed+r*131+c*17)>>>((r+c)%7))&1)===1;
-    if(bit)ctx.fillRect(c*cell,r*cell,cell-1,cell-1);
-  }
-}
+// --- QR Sharing & Read-Only ---
+function createShareId(){ const b=new Uint8Array(8); crypto.getRandomValues(b); return 'shr_'+Array.from(b,x=>x.toString(16).padStart(2,'0')).join(''); }
+function hashPasswordSimple(pwd){ let h=2166136261; const s=String(pwd||''); for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);} return (h>>>0).toString(16); }
+function buildViewerSnapshot(project,policy){ return {shareId:policy.shareId,projectName:project?.name||'مشروع معماري',exportedAt:new Date().toISOString(),permissions:{mode:policy.mode,expiresAt:policy.expiresAt||null,revoked:Boolean(policy.revoked),allowDownload:Boolean(policy.allowDownload),allowVR:Boolean(policy.allowVR)},model:JSON.parse(JSON.stringify(project?.model||{walls:[],elements:[],layers:{}}))}; }
+function loadSharePolicies(){ try{return JSON.parse(localStorage.getItem(SHARE_META_KEY)||'{}');}catch{return{};} }
+function saveSharePolicy(id,p){ const all=loadSharePolicies(); all[String(id)]=p; localStorage.setItem(SHARE_META_KEY,JSON.stringify(all)); }
+function buildShareUrl(id){ const u=new URL(window.location.href); u.searchParams.set('share',id); u.searchParams.set('view','readonly'); return u.toString(); }
+function drawFallbackQrCanvas(canvas,text){ const ctx=canvas.getContext('2d'),size=canvas.width,cells=21,cell=Math.floor(size/cells); ctx.fillStyle='#fff';ctx.fillRect(0,0,size,size);ctx.fillStyle='#0f172a'; let seed=0;for(let i=0;i<text.length;i++)seed=(seed*31+text.charCodeAt(i))>>>0; for(let r=0;r<cells;r++)for(let c=0;c<cells;c++){const f=(r<7&&c<7)||(r<7&&c>=cells-7)||(r>=cells-7&&c<7);const bit=f?(r===0||r===6||c===0||c===6||(r>=2&&r<=4&&c>=2&&c<=4)):(((seed+r*131+c*17)>>>((r+c)%7))&1)===1;if(bit)ctx.fillRect(c*cell,r*cell,cell-1,cell-1);} }
 
-window.openProjectShare = () => {
-  const project = currentProject; if(!project) return;
-  const existing = loadSharePolicies()[String(project.id)];
-  const policy = existing ? {...existing} : { shareId:createShareId(), mode:'public', passwordHash:'', expiresAt:null, revoked:false, allowDownload:false, allowVR:true };
+window.openProjectShare=()=>{
+  const project=currentProject; if(!project)return;
+  const existing=loadSharePolicies()[String(project.id)];
+  const policy=existing?{...existing}:{shareId:createShareId(),mode:'public',passwordHash:'',expiresAt:null,revoked:false,allowDownload:false,allowVR:true};
   document.getElementById('shareModalBackdrop')?.remove();
-  const backdrop = document.createElement('div');
-  backdrop.id = 'shareModalBackdrop';
-  backdrop.style.cssText = 'position:fixed;inset:0;background:rgba(6,10,16,.78);display:flex;align-items:center;justify-content:center;z-index:9999;padding:12px';
-  const expVal = policy.expiresAt ? new Date(policy.expiresAt).toISOString().slice(0,16) : '';
-  backdrop.innerHTML = `
-    <div style="background:#131c2b;color:#eef3fa;border:1px solid #2b3e5c;border-radius:12px;max-width:520px;width:100%;padding:16px;max-height:92vh;overflow:auto">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <strong>مشاركة المشروع / Share Project</strong>
-        <button id="shrClose" class="secondary">✕</button>
-      </div>
-      <div style="display:grid;grid-template-columns:160px 1fr;gap:12px;align-items:center">
-        <div style="background:#fff;padding:8px;border-radius:10px;text-align:center">
-          <canvas id="shrQrCanvas" width="144" height="144"></canvas>
-          <button id="shrDownloadPng" style="margin-top:6px;width:100%">تنزيل QR (PNG)</button>
-        </div>
-        <div>
-          <label>رابط المشاركة (View-Only)</label>
-          <input id="shrUrl" readonly style="margin:4px 0 8px">
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button id="shrCopy" class="secondary">نسخ الرابط</button>
-            <button id="shrPreview" class="secondary">معاينة قراءة فقط</button>
-          </div>
-          <div id="shrStatus" style="font-size:11px;color:#86efac;margin-top:6px"></div>
-        </div>
-      </div>
-      <div style="margin-top:12px;background:#182336;border:1px solid #293a54;border-radius:9px;padding:10px;font-size:12px">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <div><label>نوع الوصول</label><select id="shrMode"><option value="public">عام (قراءة فقط)</option><option value="private">خاص</option><option value="password">كلمة مرور</option></select></div>
-          <div><label>تاريخ الانتهاء</label><input id="shrExpires" type="datetime-local" value="${expVal}"></div>
-        </div>
-        <div id="shrPassWrap" style="margin-top:8px;display:none"><label>كلمة المرور</label><input id="shrPassword" type="password" placeholder="أدخل كلمة مرور"></div>
-        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px">
-          <label><input type="checkbox" id="shrAllowVR" style="width:auto"> VR</label>
-          <label><input type="checkbox" id="shrAllowDL" style="width:auto"> تنزيل</label>
-          <label style="color:#fca5a5"><input type="checkbox" id="shrRevoked" style="width:auto"> إلغاء الرابط</label>
-        </div>
-      </div>
-      <div style="display:flex;justify-content:flex-end;margin-top:12px"><button id="shrSave">حفظ الصلاحيات وتحديث QR</button></div>
-    </div>`;
+  const backdrop=document.createElement('div'); backdrop.id='shareModalBackdrop';
+  backdrop.style.cssText='position:fixed;inset:0;background:rgba(6,10,16,.78);display:flex;align-items:center;justify-content:center;z-index:9999;padding:12px';
+  const expVal=policy.expiresAt?new Date(policy.expiresAt).toISOString().slice(0,16):'';
+  backdrop.innerHTML=`<div style="background:#131c2b;color:#eef3fa;border:1px solid #2b3e5c;border-radius:12px;max-width:520px;width:100%;padding:16px;max-height:92vh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><strong>مشاركة المشروع / Share Project</strong><button id="shrClose" class="secondary">✕</button></div><div style="display:grid;grid-template-columns:160px 1fr;gap:12px;align-items:center"><div style="background:#fff;padding:8px;border-radius:10px;text-align:center"><canvas id="shrQrCanvas" width="144" height="144"></canvas><button id="shrDownloadPng" style="margin-top:6px;width:100%">تنزيل QR (PNG)</button></div><div><label>رابط المشاركة (View-Only)</label><input id="shrUrl" readonly style="margin:4px 0 8px"><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="shrCopy" class="secondary">نسخ الرابط</button><button id="shrPreview" class="secondary">معاينة قراءة فقط</button></div><div id="shrStatus" style="font-size:11px;color:#86efac;margin-top:6px"></div></div></div><div style="margin-top:12px;background:#182336;border:1px solid #293a54;border-radius:9px;padding:10px;font-size:12px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>نوع الوصول</label><select id="shrMode"><option value="public">عام</option><option value="private">خاص</option><option value="password">كلمة مرور</option></select></div><div><label>الانتهاء</label><input id="shrExpires" type="datetime-local" value="${expVal}"></div></div><div id="shrPassWrap" style="margin-top:8px;display:none"><label>كلمة المرور</label><input id="shrPassword" type="password"></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px"><label><input type="checkbox" id="shrAllowVR" style="width:auto"> VR</label><label><input type="checkbox" id="shrAllowDL" style="width:auto"> تنزيل</label><label style="color:#fca5a5"><input type="checkbox" id="shrRevoked" style="width:auto"> إلغاء الرابط</label></div></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button id="shrSave">حفظ وتحديث QR</button></div></div>`;
   document.body.appendChild(backdrop);
-  const modeEl=backdrop.querySelector('#shrMode'), passWrap=backdrop.querySelector('#shrPassWrap'), passEl=backdrop.querySelector('#shrPassword'), expEl=backdrop.querySelector('#shrExpires'), vrEl=backdrop.querySelector('#shrAllowVR'), dlEl=backdrop.querySelector('#shrAllowDL'), revEl=backdrop.querySelector('#shrRevoked'), urlEl=backdrop.querySelector('#shrUrl'), statusEl=backdrop.querySelector('#shrStatus'), qrCanvas=backdrop.querySelector('#shrQrCanvas');
+  const modeEl=backdrop.querySelector('#shrMode'),passWrap=backdrop.querySelector('#shrPassWrap'),passEl=backdrop.querySelector('#shrPassword'),expEl=backdrop.querySelector('#shrExpires'),vrEl=backdrop.querySelector('#shrAllowVR'),dlEl=backdrop.querySelector('#shrAllowDL'),revEl=backdrop.querySelector('#shrRevoked'),urlEl=backdrop.querySelector('#shrUrl'),statusEl=backdrop.querySelector('#shrStatus'),qrCanvas=backdrop.querySelector('#shrQrCanvas');
   modeEl.value=policy.mode||'public'; vrEl.checked=policy.allowVR!==false; dlEl.checked=Boolean(policy.allowDownload); revEl.checked=Boolean(policy.revoked);
   passWrap.style.display=modeEl.value==='password'?'block':'none'; modeEl.onchange=()=>{passWrap.style.display=modeEl.value==='password'?'block':'none';};
-  const renderQr=()=>{ const u=buildShareUrl(policy.shareId); urlEl.value=u; drawFallbackQrCanvas(qrCanvas,u); statusEl.style.color=policy.revoked?'#fca5a5':'#86efac'; statusEl.textContent=policy.revoked?'الرابط ملغى (Revoked).':'لفتح الرابط من هاتف آخر فعلياً، يلزم ربط حفظ اللقطة بخادم مشترك.'; };
+  const renderQr=()=>{const u=buildShareUrl(policy.shareId);urlEl.value=u;drawFallbackQrCanvas(qrCanvas,u);statusEl.style.color=policy.revoked?'#fca5a5':'#86efac';statusEl.textContent=policy.revoked?'الرابط ملغى.':'لفتح الرابط من هاتف آخر فعلياً، يلزم خادم/تخزين مشترك.';};
   renderQr();
   backdrop.querySelector('#shrClose').onclick=()=>backdrop.remove();
   backdrop.querySelector('#shrCopy').onclick=async()=>{await navigator.clipboard?.writeText(urlEl.value);statusEl.textContent='تم نسخ الرابط.';};
   backdrop.querySelector('#shrDownloadPng').onclick=()=>{const a=document.createElement('a');a.href=qrCanvas.toDataURL('image/png');a.download=`${policy.shareId}-qr.png`;a.click();};
-  backdrop.querySelector('#shrPreview').onclick=()=>{const snap=buildViewerSnapshot(project,policy);sessionStorage.setItem(`sharePreview_${policy.shareId}`,JSON.stringify(snap));window.open(urlEl.value,'_blank','noopener');};
-  backdrop.querySelector('#shrSave').onclick=()=>{
-    policy.mode=modeEl.value; policy.expiresAt=expEl.value?new Date(expEl.value).getTime():null; policy.allowVR=vrEl.checked; policy.allowDownload=dlEl.checked; policy.revoked=revEl.checked;
-    if(policy.mode==='password'&&passEl.value.trim()) policy.passwordHash=hashPasswordSimple(passEl.value.trim());
-    saveSharePolicy(project.id,policy);
-    sessionStorage.setItem(`sharePreview_${policy.shareId}`,JSON.stringify(buildViewerSnapshot(project,policy)));
-    renderQr(); statusEl.textContent='تم حفظ الصلاحيات دون تعديل المشروع الأصلي.';
-  };
+  backdrop.querySelector('#shrPreview').onclick=()=>{sessionStorage.setItem(`sharePreview_${policy.shareId}`,JSON.stringify(buildViewerSnapshot(project,policy)));window.open(urlEl.value,'_blank','noopener');};
+  backdrop.querySelector('#shrSave').onclick=()=>{policy.mode=modeEl.value;policy.expiresAt=expEl.value?new Date(expEl.value).getTime():null;policy.allowVR=vrEl.checked;policy.allowDownload=dlEl.checked;policy.revoked=revEl.checked;if(policy.mode==='password'&&passEl.value.trim())policy.passwordHash=hashPasswordSimple(passEl.value.trim());saveSharePolicy(project.id,policy);sessionStorage.setItem(`sharePreview_${policy.shareId}`,JSON.stringify(buildViewerSnapshot(project,policy)));renderQr();statusEl.textContent='تم حفظ الصلاحيات.';};
 };
 
 function checkReadOnlyShareMode(){
-  const params = new URLSearchParams(window.location.search);
-  if(params.get('view') !== 'readonly') return;
-  const shareId = params.get('share');
-  const raw = shareId ? sessionStorage.getItem(`sharePreview_${shareId}`) : null;
-  if(raw){
-    try{
-      const snap = JSON.parse(raw);
-      const p = snap.permissions || {};
-      if(p.revoked){ alert('تم إلغاء رابط المشاركة هذا.'); return; }
-      if(p.expiresAt && Date.now() > Number(p.expiresAt)){ alert('انتهت صلاحية رابط المشاركة.'); return; }
-      if(p.mode === 'private'){ alert('هذا الرابط خاص ويتطلب صلاحية وصول.'); return; }
-      if(p.mode === 'password'){
-        const entered = prompt('أدخل كلمة مرور المشروع:') || '';
-        if(hashPasswordSimple(entered) !== Object.values(loadSharePolicies()).find(x=>x.shareId===shareId)?.passwordHash){ alert('كلمة المرور غير صحيحة.'); return; }
-      }
-      currentProject = { id: shareId, name: snap.projectName + ' (عرض فقط)', dirty:false, model: snap.model };
-      document.getElementById('roDownloadBtn').classList.toggle('hidden', !p.allowDownload);
-    }catch{}
-  }
-  isReadOnly = true;
-  document.getElementById('shell').classList.add('readonly');
-  document.getElementById('editActions').classList.add('hidden');
-  document.getElementById('readonlyActions').classList.remove('hidden');
-  document.getElementById('vcbBar').classList.add('hidden');
-  document.getElementById('projectCard').classList.add('hidden');
-  document.getElementById('inspectorCard').classList.add('hidden');
-  document.getElementById('modeBadge').textContent = 'Read-Only View';
+  const p=new URLSearchParams(window.location.search); if(p.get('view')!=='readonly')return;
+  const shareId=p.get('share'), raw=shareId?sessionStorage.getItem(`sharePreview_${shareId}`):null;
+  if(raw){try{const snap=JSON.parse(raw),pm=snap.permissions||{};if(pm.revoked){alert('الرابط ملغى.');return;}if(pm.expiresAt&&Date.now()>Number(pm.expiresAt)){alert('انتهت الصلاحية.');return;}if(pm.mode==='private'){alert('رابط خاص.');return;}if(pm.mode==='password'){const ent=prompt('كلمة المرور:')||'';const pol=Object.values(loadSharePolicies()).find(x=>x.shareId===shareId);if(hashPasswordSimple(ent)!==pol?.passwordHash){alert('كلمة المرور غير صحيحة.');return;}}currentProject={id:shareId,name:snap.projectName+' (عرض فقط)',dirty:false,model:snap.model};document.getElementById('roDownloadBtn').classList.toggle('hidden',!pm.allowDownload);}catch{}}
+  isReadOnly=true; document.getElementById('shell').classList.add('readonly'); document.getElementById('editActions').classList.add('hidden'); document.getElementById('readonlyActions').classList.remove('hidden'); document.getElementById('vcbBar').classList.add('hidden'); document.getElementById('projectCard').classList.add('hidden'); document.getElementById('inspectorCard').classList.add('hidden'); document.getElementById('modeBadge').textContent='Read-Only View';
 }
 
+// --- 3D Wall Collision & Joystick ---
+function pointToSegmentDist(px, pz, x1, z1, x2, z2){
+  const dx=x2-x1, dz=z2-z1, l2=dx*dx+dz*dz;
+  if(!l2) return Math.hypot(px-x1, pz-z1);
+  let t=((px-x1)*dx+(pz-z1)*dz)/l2; t=Math.max(0,Math.min(1,t));
+  return Math.hypot(px-(x1+t*dx), pz-(z1+t*dz));
+}
+
+function canMoveTo3D(nx, nz, lv){
+  const walls=currentProject.model.walls.filter(w=>w.level===lv && currentProject.model.layers.walls);
+  for(const w of walls){
+    const halfThick=(w.thicknessCm||20)/200;
+    const minDist=halfThick+PLAYER_RADIUS;
+    if(pointToSegmentDist(nx, nz, w.x1, w.z1, w.x2, w.z2) < minDist) return false;
+  }
+  return true;
+}
+
+window.toggleWalkMode=()=>{
+  walkMode=!walkMode;
+  document.getElementById('walkToggleBtn').textContent=`مشي Walk: ${walkMode?'تشغيل':'إيقاف'}`;
+  document.getElementById('walkToggleBtn').classList.toggle('active',walkMode);
+  document.getElementById('walkJoystick').classList.toggle('hidden',!walkMode);
+  document.getElementById('walkStatus').classList.toggle('hidden',!walkMode);
+  if(controls) controls.enableRotate = !walkMode;
+  if(walkMode) resetWalkStart();
+};
+
+window.resetWalkStart=()=>{
+  if(!camera||!controls)return;
+  const lv=level(), baseY=lv*3.2+EYE_HEIGHT;
+  camera.position.set(0, baseY, 2.5);
+  controls.target.set(0, baseY-0.1, 0);
+  controls.update();
+};
+
+window.cycleFloor3D=()=>{
+  const sel=document.getElementById('activeLevel');
+  sel.value=sel.value==='0'?'1':'0';
+  syncAll();
+  if(walkMode) resetWalkStart();
+};
+
+window.toggleGyro=async()=>{
+  if(!gyroEnabled && typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function'){
+    try{const res=await DeviceOrientationEvent.requestPermission();if(res!=='granted')return;}catch{return;}
+  }
+  gyroEnabled=!gyroEnabled;
+  document.getElementById('gyroToggleBtn').textContent=`جيروسكوب: ${gyroEnabled?'تشغيل':'إيقاف'}`;
+  document.getElementById('gyroToggleBtn').classList.toggle('active',gyroEnabled);
+};
+
+window.addEventListener('deviceorientation', e=>{
+  if(!gyroEnabled || viewMode!=='3d' || !camera || !controls)return;
+  const yaw=THREE.MathUtils.degToRad(e.alpha||0);
+  const dist=camera.position.distanceTo(controls.target)||1;
+  controls.target.set(camera.position.x + Math.sin(yaw)*dist, controls.target.y, camera.position.z - Math.cos(yaw)*dist);
+});
+
+function setupJoystick(){
+  const zone=document.getElementById('walkJoystick'), knob=document.getElementById('walkKnob');
+  const maxR=34;
+  const updateKnob=(clientX,clientY)=>{
+    const r=zone.getBoundingClientRect();
+    let dx=clientX-(r.left+r.width/2), dy=clientY-(r.top+r.height/2);
+    const d=Math.hypot(dx,dy);
+    if(d>maxR){dx=dx/d*maxR;dy=dy/d*maxR;}
+    knob.style.transform=`translate(${dx}px,${dy}px)`;
+    joyVec={x:dx/maxR, y:dy/maxR};
+  };
+  zone.addEventListener('pointerdown',e=>{e.stopPropagation();joyPointerId=e.pointerId;zone.setPointerCapture(e.pointerId);updateKnob(e.clientX,e.clientY);});
+  zone.addEventListener('pointermove',e=>{if(e.pointerId===joyPointerId)updateKnob(e.clientX,e.clientY);});
+  const endJoy=e=>{if(e.pointerId===joyPointerId){joyPointerId=null;joyVec={x:0,y:0};knob.style.transform='translate(0,0)';}};
+  zone.addEventListener('pointerup',endJoy); zone.addEventListener('pointercancel',endJoy);
+}
+setupJoystick();
+
 function buildToolbar(){
-  const box=document.getElementById('toolbarContainer');
-  const groups=[...new Set(TOOLS.map(t=>t.group))];
+  const box=document.getElementById('toolbarContainer'), groups=[...new Set(TOOLS.map(t=>t.group))];
   box.innerHTML='';
   groups.forEach(g=>{
-    const gt=document.createElement('div'); gt.className='group-title'; gt.textContent=g; box.appendChild(gt);
-    TOOLS.filter(t=>t.group===g).forEach(t=>{
-      const b=document.createElement('button'); b.className='tool-btn'+(t.id===activeTool?' active':''); b.dataset.tool=t.id;
-      b.innerHTML=`<span class="tool-text">${t.name}</span><span class="tool-key">${t.key}</span>`; b.onclick=()=>selectTool(t.id); box.appendChild(b);
-    });
+    const gt=document.createElement('div');gt.className='group-title';gt.textContent=g;box.appendChild(gt);
+    TOOLS.filter(t=>t.group===g).forEach(t=>{const b=document.createElement('button');b.className='tool-btn'+(t.id===activeTool?' active':'');b.dataset.tool=t.id;b.innerHTML=`<span class="tool-text">${t.name}</span><span class="tool-key">${t.key}</span>`;b.onclick=()=>selectTool(t.id);box.appendChild(b);});
   });
 }
 function selectTool(id){
-  if(isReadOnly)return;
-  activeTool=id; dragStart=null; dragCurrent=null;
+  if(isReadOnly)return; activeTool=id; dragStart=null; dragCurrent=null;
   document.querySelectorAll('.tool-btn').forEach(b=>b.classList.toggle('active',b.dataset.tool===id));
   const t=TOOLS.find(x=>x.id===id)||TOOLS[0];
   document.getElementById('activeToolTitle').textContent=t.name; document.getElementById('activeToolShortcut').textContent=t.key; document.getElementById('activeToolHint').textContent=t.hint;
   document.getElementById('ctxControls').innerHTML=`<span>خامة:</span><select id="ctxMat" style="width:auto" onchange="syncAll()">${Object.entries(MATERIALS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}</select><span>ارتفاع(م):</span><input id="ctxWallH" type="number" step="0.1" value="3.0" style="width:62px"><span>سماكة(سم):</span><input id="ctxWallT" type="number" step="1" value="20" style="width:58px">`;
 }
 window.toggleLeftBar=()=>document.getElementById('shell').classList.toggle('collapsed');
-window.setViewMode=async(m)=>{ viewMode=m; document.getElementById('modeBadge').textContent=isReadOnly?'Read-Only':(m==='3d'?'3D View':'2D Plan'); canvas2d.classList.toggle('hidden',m!=='2d'); document.getElementById('view3d').classList.toggle('hidden',m!=='3d'); if(m==='3d'){await initThree();build3D();} draw2D(); };
+window.setViewMode=async(m)=>{
+  viewMode=m;
+  document.getElementById('modeBadge').textContent=isReadOnly?'Read-Only':(m==='3d'?'3D View':'2D Plan');
+  canvas2d.classList.toggle('hidden',m!=='2d'); document.getElementById('view3d').classList.toggle('hidden',m!=='3d');
+  if(m==='3d'){await initThree();build3D();}
+  else if(walkMode){toggleWalkMode();}
+  draw2D();
+};
 
-function toWorld(e){ const r=canvas2d.getBoundingClientRect(); const px=(e.clientX-r.left)*(canvas2d.width/r.width), py=(e.clientY-r.top)*(canvas2d.height/r.height); return {x:Math.round(((px-canvas2d.width/2)/SCALE)*4)/4, z:Math.round(((py-canvas2d.height/2)/SCALE)*4)/4}; }
-function distSeg(p,a,b){ const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz; if(!l2)return{d:Math.hypot(p.x-a.x,p.z-a.z),t:0}; let t=((p.x-a.x)*dx+(p.z-a.z)*dz)/l2;t=Math.max(0,Math.min(1,t)); return{d:Math.hypot(p.x-(a.x+t*dx),p.z-(a.z+t*dz)),t}; }
-function hitTest(pt){
-  const lv=level();
-  for(const e of currentProject.model.elements){if(e.level===lv&&Math.abs(pt.x-e.x)<=(e.w||1)/2&&Math.abs(pt.z-e.z)<=(e.d||1)/2)return{kind:'element',id:e.id};}
-  for(const w of currentProject.model.walls){if(w.level===lv){const r=distSeg(pt,{x:w.x1,z:w.z1},{x:w.x2,z:w.z2});if(r.d<0.32)return{kind:'wall',id:w.id,t:r.t};}}
-  return null;
-}
+function toWorld(e){const r=canvas2d.getBoundingClientRect();const px=(e.clientX-r.left)*(canvas2d.width/r.width),py=(e.clientY-r.top)*(canvas2d.height/r.height);return{x:Math.round(((px-canvas2d.width/2)/SCALE)*4)/4,z:Math.round(((py-canvas2d.height/2)/SCALE)*4)/4};}
+function distSeg(p,a,b){const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz;if(!l2)return{d:Math.hypot(p.x-a.x,p.z-a.z),t:0};let t=((p.x-a.x)*dx+(p.z-a.z)*dz)/l2;t=Math.max(0,Math.min(1,t));return{d:Math.hypot(p.x-(a.x+t*dx),p.z-(a.z+t*dz)),t};}
+function hitTest(pt){const lv=level();for(const e of currentProject.model.elements){if(e.level===lv&&Math.abs(pt.x-e.x)<=(e.w||1)/2&&Math.abs(pt.z-e.z)<=(e.d||1)/2)return{kind:'element',id:e.id};}for(const w of currentProject.model.walls){if(w.level===lv){const r=distSeg(pt,{x:w.x1,z:w.z1},{x:w.x2,z:w.z2});if(r.d<0.32)return{kind:'wall',id:w.id,t:r.t};}}return null;}
 
 canvas2d.addEventListener('pointerdown',e=>{
-  const pt=toWorld(e), hit=hitTest(pt);
-  if(isReadOnly){selectedRef=hit;syncAll();return;}
-  const mat=document.getElementById('ctxMat')?.value||'plaster', wH=Number(document.getElementById('ctxWallH')?.value)||3.0, wT=Number(document.getElementById('ctxWallT')?.value)||20;
+  const pt=toWorld(e), hit=hitTest(pt); if(isReadOnly){selectedRef=hit;syncAll();return;}
+  const mat=document.getElementById('ctxMat')?.value||'plaster',wH=Number(document.getElementById('ctxWallH')?.value)||3.0,wT=Number(document.getElementById('ctxWallT')?.value)||20;
   setNotice('');
   if(activeTool==='select'){selectedRef=hit;syncAll();return;}
   if(activeTool==='eraser'&&hit){pushUndo();removeRef(hit);syncAll();return;}
@@ -474,102 +449,32 @@ canvas2d.addEventListener('pointerdown',e=>{
   if(activeTool==='del'&&hit){pushUndo();removeRef(hit);syncAll();return;}
   if(activeTool==='paint'&&hit){pushUndo();const o=hit.kind==='wall'?currentProject.model.walls.find(x=>x.id===hit.id):currentProject.model.elements.find(x=>x.id===hit.id);if(o)o.material=mat;syncAll();return;}
   if(activeTool==='push_wall'&&hit&&hit.kind==='wall'){pushUndo();const w=currentProject.model.walls.find(x=>x.id===hit.id);if(w){w.heightM=+(w.heightM+0.4).toFixed(2);clampWallOpenings(w);}selectedRef=hit;syncAll();return;}
-  if((activeTool==='door'||activeTool==='window')&&hit&&hit.kind==='wall'){
-    pushUndo();const w=currentProject.model.walls.find(x=>x.id===hit.id);const len=Math.hypot(w.x2-w.x1,w.z2-w.z1);const isDoor=activeTool==='door';
-    w.openings.push({id:uid('op'),kind:activeTool,offsetM:+(len*hit.t).toFixed(2),widthM:isDoor?1.0:1.8,heightM:isDoor?2.15:1.3,sillM:isDoor?0:0.9});
-    clampWallOpenings(w);selectedRef={kind:'wall',id:w.id};syncAll();return;
-  }
-  if(['column','slab','furniture','landscape'].includes(activeTool)){
-    pushUndo();const dMap={column:{w:0.4,d:0.4,h:wH,layer:'structure'},slab:{w:4,d:4,h:0.25,layer:'structure'},furniture:{w:2.2,d:0.95,h:0.85,layer:'furniture'},landscape:{w:2.4,d:2.4,h:3.2,layer:'landscape'}}[activeTool];
-    const el={id:uid('el'),level:level(),kind:activeTool,x:pt.x,z:pt.z,w:dMap.w,d:dMap.d,h:dMap.h,rot:0,material:mat,layer:dMap.layer};
-    currentProject.model.elements.push(el);selectedRef={kind:'element',id:el.id};syncAll();return;
-  }
+  if((activeTool==='door'||activeTool==='window')&&hit&&hit.kind==='wall'){pushUndo();const w=currentProject.model.walls.find(x=>x.id===hit.id);const len=Math.hypot(w.x2-w.x1,w.z2-w.z1);const isDoor=activeTool==='door';w.openings.push({id:uid('op'),kind:activeTool,offsetM:+(len*hit.t).toFixed(2),widthM:isDoor?1.0:1.8,heightM:isDoor?2.15:1.3,sillM:isDoor?0:0.9});clampWallOpenings(w);selectedRef={kind:'wall',id:w.id};syncAll();return;}
+  if(['column','slab','furniture','landscape'].includes(activeTool)){pushUndo();const dMap={column:{w:0.4,d:0.4,h:wH,layer:'structure'},slab:{w:4,d:4,h:0.25,layer:'structure'},furniture:{w:2.2,d:0.95,h:0.85,layer:'furniture'},landscape:{w:2.4,d:2.4,h:3.2,layer:'landscape'}}[activeTool];const el={id:uid('el'),level:level(),kind:activeTool,x:pt.x,z:pt.z,w:dMap.w,d:dMap.d,h:dMap.h,rot:0,material:mat,layer:dMap.layer};currentProject.model.elements.push(el);selectedRef={kind:'element',id:el.id};syncAll();return;}
   dragStart=pt;dragCurrent=pt;
 });
-canvas2d.addEventListener('pointermove',e=>{if(!dragStart||isReadOnly)return;dragCurrent=toWorld(e);const len=Math.hypot(dragCurrent.x-dragStart.x,dragCurrent.z-dragStart.z);document.getElementById('liveHud').textContent=`قياس حي: ${fmtLen(len)}`;draw2D();});
-canvas2d.addEventListener('pointerup',()=>{
-  if(!dragStart||!dragCurrent||isReadOnly)return;
-  const a=dragStart,b=dragCurrent,lv=level(),mat=document.getElementById('ctxMat')?.value||'plaster',wH=Number(document.getElementById('ctxWallH')?.value)||3.0,wT=Number(document.getElementById('ctxWallT')?.value)||20;
-  if(activeTool==='tape'){tapeMeasure={a,b};}
-  else if((activeTool==='wall'||activeTool==='line')&&Math.hypot(b.x-a.x,b.z-a.z)>0.2){pushUndo();const w={id:uid('w'),level:lv,x1:a.x,z1:a.z,x2:b.x,z2:b.z,heightM:wH,thicknessCm:wT,type:'external',material:mat,layer:'walls',openings:[]};currentProject.model.walls.push(w);selectedRef={kind:'wall',id:w.id};}
-  else if(activeTool==='rect'&&Math.abs(b.x-a.x)>0.5&&Math.abs(b.z-a.z)>0.5){pushUndo();[[a.x,a.z,b.x,a.z],[b.x,a.z,b.x,b.z],[b.x,b.z,a.x,b.z],[a.x,b.z,a.x,a.z]].forEach(([x1,z1,x2,z2])=>currentProject.model.walls.push({id:uid('w'),level:lv,x1,z1,x2,z2,heightM:wH,thicknessCm:wT,type:'external',material:mat,layer:'walls',openings:[]}));}
-  else if(activeTool==='move'&&selectedRef){pushUndo();if(selectedRef.kind==='element'){const el=currentProject.model.elements.find(x=>x.id===selectedRef.id);if(el){el.x=b.x;el.z=b.z;}}else{const w=currentProject.model.walls.find(x=>x.id===selectedRef.id);if(w){const dx=b.x-a.x,dz=b.z-a.z;w.x1+=dx;w.x2+=dx;w.z1+=dz;w.z2+=dz;}}}
-  dragStart=null;dragCurrent=null;syncAll();
-});
+canvas2d.addEventListener('pointermove',e=>{if(!dragStart||isReadOnly)return;dragCurrent=toWorld(e);document.getElementById('liveHud').textContent=`قياس حي: ${fmtLen(Math.hypot(dragCurrent.x-dragStart.x,dragCurrent.z-dragStart.z))}`;draw2D();});
+canvas2d.addEventListener('pointerup',()=>{if(!dragStart||!dragCurrent||isReadOnly)return;const a=dragStart,b=dragCurrent,lv=level(),mat=document.getElementById('ctxMat')?.value||'plaster',wH=Number(document.getElementById('ctxWallH')?.value)||3.0,wT=Number(document.getElementById('ctxWallT')?.value)||20;if(activeTool==='tape'){tapeMeasure={a,b};}else if((activeTool==='wall'||activeTool==='line')&&Math.hypot(b.x-a.x,b.z-a.z)>0.2){pushUndo();const w={id:uid('w'),level:lv,x1:a.x,z1:a.z,x2:b.x,z2:b.z,heightM:wH,thicknessCm:wT,type:'external',material:mat,layer:'walls',openings:[]};currentProject.model.walls.push(w);selectedRef={kind:'wall',id:w.id};}else if(activeTool==='rect'&&Math.abs(b.x-a.x)>0.5&&Math.abs(b.z-a.z)>0.5){pushUndo();[[a.x,a.z,b.x,a.z],[b.x,a.z,b.x,b.z],[b.x,b.z,a.x,b.z],[a.x,b.z,a.x,a.z]].forEach(([x1,z1,x2,z2])=>currentProject.model.walls.push({id:uid('w'),level:lv,x1,z1,x2,z2,heightM:wH,thicknessCm:wT,type:'external',material:mat,layer:'walls',openings:[]}));}else if(activeTool==='move'&&selectedRef){pushUndo();if(selectedRef.kind==='element'){const el=currentProject.model.elements.find(x=>x.id===selectedRef.id);if(el){el.x=b.x;el.z=b.z;}}else{const w=currentProject.model.walls.find(x=>x.id===selectedRef.id);if(w){const dx=b.x-a.x,dz=b.z-a.z;w.x1+=dx;w.x2+=dx;w.z1+=dz;w.z2+=dz;}}}dragStart=null;dragCurrent=null;syncAll();});
 
-window.applyVcbInput=()=>{
-  if(isReadOnly)return;
-  const meters=parseMetricInput(document.getElementById('vcbInput').value,document.getElementById('unitDisplay').value);
-  if(meters===null||meters<=0){setNotice('أدخل قيمة صحيحة مثل 5 أو 5m أو 500cm');return;}
-  pushUndo();
-  if(selectedRef?.kind==='wall'){const w=currentProject.model.walls.find(x=>x.id===selectedRef.id);if(w){const ang=Math.atan2(w.z2-w.z1,w.x2-w.x1);w.x2=+(w.x1+Math.cos(ang)*meters).toFixed(2);w.z2=+(w.z1+Math.sin(ang)*meters).toFixed(2);clampWallOpenings(w);setNotice(`تم ضبط الطول إلى ${meters.toFixed(2)} m`);}}
-  else if(selectedRef?.kind==='element'){const el=currentProject.model.elements.find(x=>x.id===selectedRef.id);if(el){el.w=meters;setNotice(`تم ضبط العرض إلى ${meters.toFixed(2)} m`);}}
-  syncAll();
-};
+window.applyVcbInput=()=>{if(isReadOnly)return;const meters=parseMetricInput(document.getElementById('vcbInput').value,document.getElementById('unitDisplay').value);if(meters===null||meters<=0){setNotice('أدخل قيمة صحيحة');return;}pushUndo();if(selectedRef?.kind==='wall'){const w=currentProject.model.walls.find(x=>x.id===selectedRef.id);if(w){const ang=Math.atan2(w.z2-w.z1,w.x2-w.x1);w.x2=+(w.x1+Math.cos(ang)*meters).toFixed(2);w.z2=+(w.z1+Math.sin(ang)*meters).toFixed(2);clampWallOpenings(w);}}else if(selectedRef?.kind==='element'){const el=currentProject.model.elements.find(x=>x.id===selectedRef.id);if(el)el.w=meters;}syncAll();};
 window.handleVcbKey=(e)=>{if(e.key==='Enter')applyVcbInput();};
-
-window.applyPreset=(kind)=>{
-  if(isReadOnly)return;
-  pushUndo();const lv=level();
-  if(kind==='room4x5')[[-2,-2.5,2,-2.5],[2,-2.5,2,2.5],[2,2.5,-2,2.5],[-2,2.5,-2,-2.5]].forEach(([x1,z1,x2,z2])=>currentProject.model.walls.push({id:uid('w'),level:lv,x1,z1,x2,z2,heightM:3.0,thicknessCm:20,type:'internal',material:'plaster',layer:'walls',openings:[]}));
-  else if(kind==='pool4x10')currentProject.model.elements.push({id:uid('el'),level:lv,kind:'slab',x:0,z:6.5,w:10,d:4,h:0.3,rot:0,material:'concrete',layer:'structure'});
-  else if(kind==='baytoona')currentProject.model.elements.push({id:uid('el'),level:1,kind:'slab',x:0,z:0,w:5,d:4,h:2.6,rot:0,material:'plaster',layer:'structure'});
-  else if(kind==='slideDoor'){const w=currentProject.model.walls[0];if(w){w.openings.push({id:uid('op'),kind:'window',offsetM:2.5,widthM:2.8,heightM:2.2,sillM:0});clampWallOpenings(w);}}
-  syncAll();
-};
-
+window.applyPreset=(kind)=>{if(isReadOnly)return;pushUndo();const lv=level();if(kind==='room4x5')[[-2,-2.5,2,-2.5],[2,-2.5,2,2.5],[2,2.5,-2,2.5],[-2,2.5,-2,-2.5]].forEach(([x1,z1,x2,z2])=>currentProject.model.walls.push({id:uid('w'),level:lv,x1,z1,x2,z2,heightM:3.0,thicknessCm:20,type:'internal',material:'plaster',layer:'walls',openings:[]}));else if(kind==='pool4x10')currentProject.model.elements.push({id:uid('el'),level:lv,kind:'slab',x:0,z:6.5,w:10,d:4,h:0.3,rot:0,material:'concrete',layer:'structure'});else if(kind==='baytoona')currentProject.model.elements.push({id:uid('el'),level:1,kind:'slab',x:0,z:0,w:5,d:4,h:2.6,rot:0,material:'plaster',layer:'structure'});else if(kind==='slideDoor'){const w=currentProject.model.walls[0];if(w){w.openings.push({id:uid('op'),kind:'window',offsetM:2.5,widthM:2.8,heightM:2.2,sillM:0});clampWallOpenings(w);}}syncAll();};
 function removeRef(ref){if(ref.kind==='wall')currentProject.model.walls=currentProject.model.walls.filter(w=>w.id!==ref.id);else currentProject.model.elements=currentProject.model.elements.filter(e=>e.id!==ref.id);selectedRef=null;}
 
 function renderInspector(){
-  if(isReadOnly)return;
-  const empty=document.getElementById('inspectorEmpty'),form=document.getElementById('inspectorForm');
-  if(!selectedRef){empty.classList.remove('hidden');form.classList.add('hidden');return;}
-  empty.classList.add('hidden');form.classList.remove('hidden');
+  if(isReadOnly)return; const empty=document.getElementById('inspectorEmpty'),form=document.getElementById('inspectorForm');
+  if(!selectedRef){empty.classList.remove('hidden');form.classList.add('hidden');return;} empty.classList.add('hidden');form.classList.remove('hidden');
   const m=currentProject.model;
-  if(selectedRef.kind==='wall'){
-    const w=m.walls.find(x=>x.id===selectedRef.id);if(!w)return;
-    const len=Math.hypot(w.x2-w.x1,w.z2-w.z1);
-    form.innerHTML=`<div style="font-size:11px;color:#93c5fd">الطول: ${fmtLen(len)} | فتحات: ${w.openings.length}</div><label>الطول (م)</label><input id="pLen" type="number" step="0.1" value="${len.toFixed(2)}"><div class="grid2"><div><label>الارتفاع (م)</label><input id="pH" type="number" step="0.1" value="${w.heightM}"></div><div><label>السماكة (سم)</label><input id="pT" type="number" step="1" value="${w.thicknessCm}"></div></div><button style="width:100%;margin-top:7px" onclick="saveWallInsp('${w.id}')">تطبيق</button>`;
-  }else{
-    const e=m.elements.find(x=>x.id===selectedRef.id);if(!e)return;
-    form.innerHTML=`<div class="grid3"><div><label>W</label><input id="pW" type="number" step="0.1" value="${e.w}"></div><div><label>D</label><input id="pD" type="number" step="0.1" value="${e.d}"></div><div><label>H</label><input id="pH" type="number" step="0.1" value="${e.h}"></div></div><button style="width:100%;margin-top:7px" onclick="saveElInsp('${e.id}')">تطبيق</button>`;
-  }
+  if(selectedRef.kind==='wall'){const w=m.walls.find(x=>x.id===selectedRef.id);if(!w)return;const len=Math.hypot(w.x2-w.x1,w.z2-w.z1);form.innerHTML=`<div style="font-size:11px;color:#93c5fd">الطول: ${fmtLen(len)} | فتحات: ${w.openings.length}</div><label>الطول (م)</label><input id="pLen" type="number" step="0.1" value="${len.toFixed(2)}"><div class="grid2"><div><label>الارتفاع</label><input id="pH" type="number" step="0.1" value="${w.heightM}"></div><div><label>السماكة(سم)</label><input id="pT" type="number" step="1" value="${w.thicknessCm}"></div></div><button style="width:100%;margin-top:7px" onclick="saveWallInsp('${w.id}')">تطبيق</button>`;}
+  else{const e=m.elements.find(x=>x.id===selectedRef.id);if(!e)return;form.innerHTML=`<div class="grid3"><div><label>W</label><input id="pW" type="number" step="0.1" value="${e.w}"></div><div><label>D</label><input id="pD" type="number" step="0.1" value="${e.d}"></div><div><label>H</label><input id="pH" type="number" step="0.1" value="${e.h}"></div></div><button style="width:100%;margin-top:7px" onclick="saveElInsp('${e.id}')">تطبيق</button>`;}
 }
 window.saveWallInsp=(id)=>{pushUndo();const w=currentProject.model.walls.find(x=>x.id===id);const nl=Math.max(0.5,Number(document.getElementById('pLen').value)||1);const ang=Math.atan2(w.z2-w.z1,w.x2-w.x1);w.x2=+(w.x1+Math.cos(ang)*nl).toFixed(2);w.z2=+(w.z1+Math.sin(ang)*nl).toFixed(2);w.heightM=Number(document.getElementById('pH').value)||3;w.thicknessCm=Number(document.getElementById('pT').value)||20;clampWallOpenings(w);syncAll();};
 window.saveElInsp=(id)=>{pushUndo();const e=currentProject.model.elements.find(x=>x.id===id);e.w=Number(document.getElementById('pW').value)||1;e.d=Number(document.getElementById('pD').value)||1;e.h=Number(document.getElementById('pH').value)||1;syncAll();};
 
-function updateBOQ(){
-  const m=currentProject.model;let totalLen=0,grossArea=0,openArea=0;
-  m.walls.forEach(w=>{const l=Math.hypot(w.x2-w.x1,w.z2-w.z1);totalLen+=l;grossArea+=l*w.heightM;w.openings.forEach(o=>openArea+=o.widthM*o.heightM);});
-  const netArea=Math.max(0,grossArea-openArea), blocks=Math.ceil(netArea*12.5*1.05);
-  let concrete=0;m.elements.filter(e=>e.kind==='slab').forEach(e=>concrete+=e.w*e.d*e.h);
-  document.getElementById('boqLen').textContent=totalLen.toFixed(2)+' m';
-  document.getElementById('boqWallArea').textContent=netArea.toFixed(2)+' m²';
-  document.getElementById('boqOpenArea').textContent=openArea.toFixed(2)+' m²';
-  document.getElementById('boqBlocks').textContent=blocks.toLocaleString();
-  document.getElementById('boqConcrete').textContent=concrete.toFixed(2)+' m³';
-}
+function updateBOQ(){const m=currentProject.model;let totalLen=0,grossArea=0,openArea=0;m.walls.forEach(w=>{const l=Math.hypot(w.x2-w.x1,w.z2-w.z1);totalLen+=l;grossArea+=l*w.heightM;w.openings.forEach(o=>openArea+=o.widthM*o.heightM);});const netArea=Math.max(0,grossArea-openArea),blocks=Math.ceil(netArea*12.5*1.05);let concrete=0;m.elements.filter(e=>e.kind==='slab').forEach(e=>concrete+=e.w*e.d*e.h);document.getElementById('boqLen').textContent=totalLen.toFixed(2)+' m';document.getElementById('boqWallArea').textContent=netArea.toFixed(2)+' m²';document.getElementById('boqOpenArea').textContent=openArea.toFixed(2)+' m²';document.getElementById('boqBlocks').textContent=blocks.toLocaleString();document.getElementById('boqConcrete').textContent=concrete.toFixed(2)+' m³';}
 function renderLayers(){const ly=currentProject.model.layers;document.getElementById('layersBox').innerHTML=Object.entries(ly).map(([k,v])=>`<div class="layer-row"><span>${k}</span><input type="checkbox" ${v?'checked':''} onchange="currentProject.model.layers['${k}']=this.checked;syncAll()"></div>`).join('');}
 
-function draw2D(){
-  const w=canvas2d.width,h=canvas2d.height,cx=w/2,cy=h/2,lv=level(),ly=currentProject.model.layers;
-  ctx2d.fillStyle='#eef2f6';ctx2d.fillRect(0,0,w,h);ctx2d.strokeStyle='#dce3ea';ctx2d.lineWidth=1;
-  for(let x=cx%SCALE;x<w;x+=SCALE){ctx2d.beginPath();ctx2d.moveTo(x,0);ctx2d.lineTo(x,h);ctx2d.stroke();}
-  for(let y=cy%SCALE;y<h;y+=SCALE){ctx2d.beginPath();ctx2d.moveTo(0,y);ctx2d.lineTo(w,y);ctx2d.stroke();}
-  currentProject.model.elements.forEach(e=>{if(e.level!==lv||!ly[e.layer])return;ctx2d.save();ctx2d.translate(cx+e.x*SCALE,cy+e.z*SCALE);ctx2d.rotate((e.rot||0)*Math.PI/180);ctx2d.fillStyle=e.kind==='slab'?'rgba(148,163,184,0.25)':'#8b5a2b';ctx2d.fillRect(-e.w*SCALE/2,-e.d*SCALE/2,e.w*SCALE,e.d*SCALE);ctx2d.restore();});
-  currentProject.model.walls.forEach(wObj=>{
-    if(wObj.level!==lv||!ly.walls)return;
-    const x1=cx+wObj.x1*SCALE,y1=cy+wObj.z1*SCALE,x2=cx+wObj.x2*SCALE,y2=cy+wObj.z2*SCALE;
-    ctx2d.strokeStyle=(selectedRef?.kind==='wall'&&selectedRef.id===wObj.id)?'#d99b3e':'#1e293b'; ctx2d.lineWidth=Math.max(4,(wObj.thicknessCm/100)*SCALE);
-    ctx2d.beginPath();ctx2d.moveTo(x1,y1);ctx2d.lineTo(x2,y2);ctx2d.stroke();
-    if(document.getElementById('showAutoDims').checked){ctx2d.fillStyle='#0f172a';ctx2d.font='bold 11px Tahoma';ctx2d.fillText(`${fmtLen(Math.hypot(wObj.x2-wObj.x1,wObj.z2-wObj.z1))} | h:${wObj.heightM}m`,(x1+x2)/2+6,(y1+y2)/2-6);}
-    if(ly.openings){const ang=Math.atan2(wObj.z2-wObj.z1,wObj.x2-wObj.x1);wObj.openings.forEach(op=>{const ox=cx+(wObj.x1+Math.cos(ang)*op.offsetM)*SCALE,oy=cy+(wObj.z1+Math.sin(ang)*op.offsetM)*SCALE;ctx2d.fillStyle=op.kind==='door'?'#f59e0b':'#38bdf8';ctx2d.fillRect(ox-6,oy-6,12,12);});}
-  });
-  if(dragStart&&dragCurrent){ctx2d.strokeStyle='#d99b3e';ctx2d.setLineDash([6,4]);ctx2d.strokeRect(cx+dragStart.x*SCALE,cy+dragStart.z*SCALE,(dragCurrent.x-dragStart.x)*SCALE,(dragCurrent.z-dragStart.z)*SCALE);ctx2d.setLineDash([]);}
-  if(tapeMeasure){const d=Math.hypot(tapeMeasure.b.x-tapeMeasure.a.x,tapeMeasure.b.z-tapeMeasure.a.z);ctx2d.strokeStyle='#dc2626';ctx2d.beginPath();ctx2d.moveTo(cx+tapeMeasure.a.x*SCALE,cy+tapeMeasure.a.z*SCALE);ctx2d.lineTo(cx+tapeMeasure.b.x*SCALE,cy+tapeMeasure.b.z*SCALE);ctx2d.stroke();ctx2d.fillStyle='#dc2626';ctx2d.fillText(fmtLen(d),cx+tapeMeasure.b.x*SCALE+6,cy+tapeMeasure.b.z*SCALE);}
-  const openCount=currentProject.model.walls.reduce((s,w)=>s+w.openings.length,0);
-  document.getElementById('liveHud').textContent=`جدران: ${currentProject.model.walls.length} | فتحات: ${openCount} | عناصر: ${currentProject.model.elements.length}`;
-}
+function draw2D(){const w=canvas2d.width,h=canvas2d.height,cx=w/2,cy=h/2,lv=level(),ly=currentProject.model.layers;ctx2d.fillStyle='#eef2f6';ctx2d.fillRect(0,0,w,h);ctx2d.strokeStyle='#dce3ea';ctx2d.lineWidth=1;for(let x=cx%SCALE;x<w;x+=SCALE){ctx2d.beginPath();ctx2d.moveTo(x,0);ctx2d.lineTo(x,h);ctx2d.stroke();}for(let y=cy%SCALE;y<h;y+=SCALE){ctx2d.beginPath();ctx2d.moveTo(0,y);ctx2d.lineTo(w,y);ctx2d.stroke();}currentProject.model.elements.forEach(e=>{if(e.level!==lv||!ly[e.layer])return;ctx2d.save();ctx2d.translate(cx+e.x*SCALE,cy+e.z*SCALE);ctx2d.rotate((e.rot||0)*Math.PI/180);ctx2d.fillStyle=e.kind==='slab'?'rgba(148,163,184,0.25)':'#8b5a2b';ctx2d.fillRect(-e.w*SCALE/2,-e.d*SCALE/2,e.w*SCALE,e.d*SCALE);ctx2d.restore();});currentProject.model.walls.forEach(wObj=>{if(wObj.level!==lv||!ly.walls)return;const x1=cx+wObj.x1*SCALE,y1=cy+wObj.z1*SCALE,x2=cx+wObj.x2*SCALE,y2=cy+wObj.z2*SCALE;ctx2d.strokeStyle=(selectedRef?.kind==='wall'&&selectedRef.id===wObj.id)?'#d99b3e':'#1e293b';ctx2d.lineWidth=Math.max(4,(wObj.thicknessCm/100)*SCALE);ctx2d.beginPath();ctx2d.moveTo(x1,y1);ctx2d.lineTo(x2,y2);ctx2d.stroke();if(document.getElementById('showAutoDims').checked){ctx2d.fillStyle='#0f172a';ctx2d.font='bold 11px Tahoma';ctx2d.fillText(`${fmtLen(Math.hypot(wObj.x2-wObj.x1,wObj.z2-wObj.z1))} | h:${wObj.heightM}m`,(x1+x2)/2+6,(y1+y2)/2-6);}if(ly.openings){const ang=Math.atan2(wObj.z2-wObj.z1,wObj.x2-wObj.x1);wObj.openings.forEach(op=>{const ox=cx+(wObj.x1+Math.cos(ang)*op.offsetM)*SCALE,oy=cy+(wObj.z1+Math.sin(ang)*op.offsetM)*SCALE;ctx2d.fillStyle=op.kind==='door'?'#f59e0b':'#38bdf8';ctx2d.fillRect(ox-6,oy-6,12,12);});}});if(dragStart&&dragCurrent){ctx2d.strokeStyle='#d99b3e';ctx2d.setLineDash([6,4]);ctx2d.strokeRect(cx+dragStart.x*SCALE,cy+dragStart.z*SCALE,(dragCurrent.x-dragStart.x)*SCALE,(dragCurrent.z-dragStart.z)*SCALE);ctx2d.setLineDash([]);}if(tapeMeasure){const d=Math.hypot(tapeMeasure.b.x-tapeMeasure.a.x,tapeMeasure.b.z-tapeMeasure.a.z);ctx2d.strokeStyle='#dc2626';ctx2d.beginPath();ctx2d.moveTo(cx+tapeMeasure.a.x*SCALE,cy+tapeMeasure.a.z*SCALE);ctx2d.lineTo(cx+tapeMeasure.b.x*SCALE,cy+tapeMeasure.b.z*SCALE);ctx2d.stroke();ctx2d.fillStyle='#dc2626';ctx2d.fillText(fmtLen(d),cx+tapeMeasure.b.x*SCALE+6,cy+tapeMeasure.b.z*SCALE);}const openCount=currentProject.model.walls.reduce((s,w)=>s+w.openings.length,0);document.getElementById('liveHud').textContent=`جدران: ${currentProject.model.walls.length} | فتحات: ${openCount} | عناصر: ${currentProject.model.elements.length}`;}
 
 async function initThree(){
   if(threeReady)return;
@@ -585,31 +490,32 @@ async function initThree(){
   scene.add(new THREE.HemisphereLight(0xffffff,0x334155,1.2));
   const dir=new THREE.DirectionalLight(0xfff5e0,2.1);dir.position.set(12,18,10);dir.castShadow=true;scene.add(dir);
   modelGroup=new THREE.Group();scene.add(modelGroup);threeReady=true;
-  (function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);})();
+
+  const forward=new THREE.Vector3(), right=new THREE.Vector3(), up=new THREE.Vector3(0,1,0);
+  (function loop(){
+    requestAnimationFrame(loop);
+    if(walkMode && (Math.abs(joyVec.x)>0.04 || Math.abs(joyVec.y)>0.04)){
+      camera.getWorldDirection(forward); forward.y=0; forward.normalize();
+      right.crossVectors(forward,up).normalize();
+      const speed=0.09;
+      const moveX=(-forward.x*joyVec.y + right.x*joyVec.x)*speed;
+      const moveZ=(-forward.z*joyVec.y + right.z*joyVec.x)*speed;
+      const lv=level(), statusEl=document.getElementById('walkStatus');
+      let blocked=false;
+      if(canMoveTo3D(camera.position.x+moveX, camera.position.z, lv)){camera.position.x+=moveX;controls.target.x+=moveX;}else blocked=true;
+      if(canMoveTo3D(camera.position.x, camera.position.z+moveZ, lv)){camera.position.z+=moveZ;controls.target.z+=moveZ;}else blocked=true;
+      statusEl.textContent=blocked?'اصطدام بجدار — تم المنع':'مشي آمن (تصادم 0.35m)';
+    }
+    controls.update();
+    renderer.render(scene,camera);
+  })();
 }
 function build3D(){
   if(!threeReady)return;
   while(modelGroup.children.length)modelGroup.remove(modelGroup.children[0]);
   const ly=currentProject.model.layers;
   currentProject.model.elements.forEach(e=>{if(!ly[e.layer])return;const sp=MATERIALS[e.material]||MATERIALS.wood;const m=new THREE.Mesh(new THREE.BoxGeometry(e.w,e.h,e.d),new THREE.MeshStandardMaterial({color:e.kind==='slab'?0xcbd5e1:sp.color,roughness:sp.rough,metalness:sp.metal}));m.position.set(e.x,(e.level||0)*3.2+e.h/2,e.z);m.rotation.y=-(e.rot||0)*Math.PI/180;modelGroup.add(m);});
-  currentProject.model.walls.forEach(w=>{
-    if(!ly.walls)return;
-    const len=Math.hypot(w.x2-w.x1,w.z2-w.z1);if(len<0.05)return;
-    const thick=(w.thicknessCm||20)/100,sp=MATERIALS[w.material]||MATERIALS.plaster,mat=new THREE.MeshStandardMaterial({color:sp.color,roughness:sp.rough,metalness:sp.metal});
-    const wg=new THREE.Group();wg.position.set((w.x1+w.x2)/2,(w.level||0)*3.2,(w.z1+w.z2)/2);wg.rotation.y=-Math.atan2(w.z2-w.z1,w.x2-w.x1);
-    const ops=ly.openings?[...w.openings].sort((a,b)=>a.offsetM-b.offsetM):[];let cur=0;
-    ops.forEach(op=>{
-      const s=Math.max(0,op.offsetM-op.widthM/2),e=Math.min(len,op.offsetM+op.widthM/2);
-      if(s>cur){const seg=new THREE.Mesh(new THREE.BoxGeometry(s-cur,w.heightM,thick),mat);seg.position.set(-len/2+cur+(s-cur)/2,w.heightM/2,0);wg.add(seg);}
-      if(op.sillM>0){const sill=new THREE.Mesh(new THREE.BoxGeometry(e-s,op.sillM,thick),mat);sill.position.set(-len/2+(s+e)/2,op.sillM/2,0);wg.add(sill);}
-      const top=(op.sillM||0)+op.heightM;
-      if(top<w.heightM){const lin=new THREE.Mesh(new THREE.BoxGeometry(e-s,w.heightM-top,thick),mat);lin.position.set(-len/2+(s+e)/2,top+(w.heightM-top)/2,0);wg.add(lin);}
-      const fr=new THREE.Mesh(new THREE.BoxGeometry(e-s,op.heightM,thick+0.05),new THREE.MeshStandardMaterial({color:op.kind==='door'?0x6b4423:0x38bdf8,transparent:op.kind==='window',opacity:op.kind==='window'?0.35:1}));
-      fr.position.set(-len/2+(s+e)/2,(op.sillM||0)+op.heightM/2,0);wg.add(fr);cur=e;
-    });
-    if(cur<len){const seg=new THREE.Mesh(new THREE.BoxGeometry(len-cur,w.heightM,thick),mat);seg.position.set(-len/2+cur+(len-cur)/2,w.heightM/2,0);wg.add(seg);}
-    modelGroup.add(wg);
-  });
+  currentProject.model.walls.forEach(w=>{if(!ly.walls)return;const len=Math.hypot(w.x2-w.x1,w.z2-w.z1);if(len<0.05)return;const thick=(w.thicknessCm||20)/100,sp=MATERIALS[w.material]||MATERIALS.plaster,mat=new THREE.MeshStandardMaterial({color:sp.color,roughness:sp.rough,metalness:sp.metal});const wg=new THREE.Group();wg.position.set((w.x1+w.x2)/2,(w.level||0)*3.2,(w.z1+w.z2)/2);wg.rotation.y=-Math.atan2(w.z2-w.z1,w.x2-w.x1);const ops=ly.openings?[...w.openings].sort((a,b)=>a.offsetM-b.offsetM):[];let cur=0;ops.forEach(op=>{const s=Math.max(0,op.offsetM-op.widthM/2),e=Math.min(len,op.offsetM+op.widthM/2);if(s>cur){const seg=new THREE.Mesh(new THREE.BoxGeometry(s-cur,w.heightM,thick),mat);seg.position.set(-len/2+cur+(s-cur)/2,w.heightM/2,0);wg.add(seg);}if(op.sillM>0){const sill=new THREE.Mesh(new THREE.BoxGeometry(e-s,op.sillM,thick),mat);sill.position.set(-len/2+(s+e)/2,op.sillM/2,0);wg.add(sill);}const top=(op.sillM||0)+op.heightM;if(top<w.heightM){const lin=new THREE.Mesh(new THREE.BoxGeometry(e-s,w.heightM-top,thick),mat);lin.position.set(-len/2+(s+e)/2,top+(w.heightM-top)/2,0);wg.add(lin);}const fr=new THREE.Mesh(new THREE.BoxGeometry(e-s,op.heightM,thick+0.05),new THREE.MeshStandardMaterial({color:op.kind==='door'?0x6b4423:0x38bdf8,transparent:op.kind==='window',opacity:op.kind==='window'?0.35:1}));fr.position.set(-len/2+(s+e)/2,(op.sillM||0)+op.heightM/2,0);wg.add(fr);cur=e;});if(cur<len){const seg=new THREE.Mesh(new THREE.BoxGeometry(len-cur,w.heightM,thick),mat);seg.position.set(-len/2+cur+(len-cur)/2,w.heightM/2,0);wg.add(seg);}modelGroup.add(wg);});
 }
 
 function syncAll(){renderInspector();renderLayers();updateBOQ();draw2D();if(viewMode==='3d')build3D();}
@@ -619,17 +525,7 @@ window.switchProject=(id)=>{currentProject=projects.find(p=>String(p.id)===Strin
 function refreshProjectSelect(){const s=document.getElementById('projectSelect');s.innerHTML=projects.map(p=>`<option value="${p.id}" ${p.id===currentProject.id?'selected':''}>${p.name}</option>`).join('');}
 
 window.exportJSON=()=>dl(new Blob([JSON.stringify(currentProject,null,2)],{type:'application/json'}),'architect-bim.json');
-window.exportLayeredDXF=()=>{
-  let d='0\nSECTION\n2\nENTITIES\n';
-  currentProject.model.walls.forEach(w=>{
-    d+=`0\nLINE\n8\nWALLS\n10\n${w.x1}\n20\n${-w.z1}\n30\n0\n11\n${w.x2}\n21\n${-w.z2}\n31\n0\n`;
-    const len=Math.hypot(w.x2-w.x1,w.z2-w.z1);
-    d+=`0\nTEXT\n8\nDIMENSIONS\n10\n${(w.x1+w.x2)/2}\n20\n${-(w.z1+w.z2)/2+0.25}\n40\n0.25\n1\n${len.toFixed(2)}m\n`;
-    const ang=Math.atan2(w.z2-w.z1,w.x2-w.x1);
-    w.openings.forEach(op=>{const ox=w.x1+Math.cos(ang)*op.offsetM,oy=-(w.z1+Math.sin(ang)*op.offsetM);d+=`0\nCIRCLE\n8\nOPENINGS\n10\n${ox}\n20\n${oy}\n40\n${op.widthM/2}\n`;});
-  });
-  d+='0\nENDSEC\n0\nEOF'; dl(new Blob([d],{type:'application/dxf'}),'architect-layered.dxf');
-};
+window.exportLayeredDXF=()=>{let d='0\nSECTION\n2\nENTITIES\n';currentProject.model.walls.forEach(w=>{d+=`0\nLINE\n8\nWALLS\n10\n${w.x1}\n20\n${-w.z1}\n30\n0\n11\n${w.x2}\n21\n${-w.z2}\n31\n0\n`;const len=Math.hypot(w.x2-w.x1,w.z2-w.z1);d+=`0\nTEXT\n8\nDIMENSIONS\n10\n${(w.x1+w.x2)/2}\n20\n${-(w.z1+w.z2)/2+0.25}\n40\n0.25\n1\n${len.toFixed(2)}m\n`;const ang=Math.atan2(w.z2-w.z1,w.x2-w.x1);w.openings.forEach(op=>{const ox=w.x1+Math.cos(ang)*op.offsetM,oy=-(w.z1+Math.sin(ang)*op.offsetM);d+=`0\nCIRCLE\n8\nOPENINGS\n10\n${ox}\n20\n${oy}\n40\n${op.widthM/2}\n`;});});d+='0\nENDSEC\n0\nEOF';dl(new Blob([d],{type:'application/dxf'}),'architect-layered.dxf');};
 window.exportGLB=async()=>{if(viewMode!=='3d')await setViewMode('3d');new GLTFExporter().parse(modelGroup,res=>dl(new Blob([res],{type:'model/gltf-binary'}),'architect-bim.glb'),e=>alert(e),{binary:true});};
 function dl(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
 
