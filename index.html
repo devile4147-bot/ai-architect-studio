@@ -3,230 +3,724 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Ultra Architectural 3D Engine — Phase 1 (Babylon.js)</title>
-<script src="https://cdn.jsdelivr.net/npm/babylonjs@7.45.0/babylon.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.45.0/babylonjs.loaders.min.js"></script>
+<title>AI Architect Studio — SketchUp BIM Single-File</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
 <style>
-*{box-sizing:border-box;touch-action:none}
-body{margin:0;background:#0c111a;color:#eef3fa;font-family:Tahoma,Arial;overflow:hidden}
-header{height:56px;background:#131b29;border-bottom:1px solid #26354d;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
-.logo{font-weight:bold;font-size:15px}.logo span{color:#e7a94b}
-.badge{background:#1e2d44;color:#93c5fd;padding:3px 8px;border-radius:999px;font-size:11px;margin-right:8px}
-button{border:0;border-radius:8px;padding:7px 10px;background:#d99b3e;color:#111;font-weight:bold;cursor:pointer;font-size:12px}
-button.secondary{background:#233248;color:#fff}
-.layout{display:grid;grid-template-columns:1fr 290px;height:calc(100vh - 56px)}
-#renderCanvas{width:100%;height:100%;display:block;outline:none}
-aside{background:#111826;border-right:1px solid #233248;padding:12px;overflow-y:auto;touch-action:pan-y}
-.card{background:#182234;border:1px solid #2b3c56;border-radius:10px;padding:10px;margin-bottom:10px}
-.card h3{margin:0 0 6px;font-size:13px;color:#f3b34f}
-.meta{font-size:11px;color:#9fb0c7;line-height:1.55}
-label{display:block;font-size:11px;color:#cbd5e1;margin-top:6px}
-input[type=range],select{width:100%;margin-top:3px}
-.status{font-size:11px;color:#86efac;margin-top:6px;white-space:pre-line}
-@media(max-width:860px){
-  .layout{grid-template-columns:1fr;grid-template-rows:62vh 38vh}
-  aside{border-right:0;border-top:1px solid #233248}
+*{box-sizing:border-box}
+body{margin:0;background:#0d131d;color:#eef3fa;font-family:Tahoma,Arial,sans-serif;overflow:hidden}
+header{height:56px;background:#141d2c;border-bottom:1px solid #28374e;display:flex;align-items:center;justify-content:space-between;padding:0 12px;gap:8px}
+.logo{font-weight:bold;font-size:15px;white-space:nowrap}.logo span{color:#e7a94b}
+.pill{background:#202d42;color:#cbd5e1;padding:3px 8px;border-radius:999px;font-size:11px}
+.hdr-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button{border:0;border-radius:7px;padding:6px 10px;background:#d99b3e;color:#111;font-weight:bold;cursor:pointer;font-size:11.5px;white-space:nowrap}
+button.secondary{background:#243349;color:#eef3fa}
+button.danger{background:#7f3b44;color:#fff}
+button.active{background:#f1b34d;color:#111;box-shadow:0 0 0 1px #fff3}
+input,select{background:#182233;color:#fff;border:1px solid #30425c;padding:6px 8px;border-radius:7px;width:100%;font:inherit;font-size:12px}
+.shell{display:grid;grid-template-columns:228px 1fr 276px;height:calc(100vh - 56px)}
+.shell.collapsed{grid-template-columns:46px 1fr 276px}
+.left-bar{background:#111825;border-left:1px solid #243349;display:flex;flex-direction:column;overflow:hidden}
+.left-head{display:flex;align-items:center;justify-content:space-between;padding:8px;border-bottom:1px solid #223046}
+.left-scroll{padding:6px;overflow-y:auto;flex:1}
+.shell.collapsed .group-title,.shell.collapsed .tool-text,.shell.collapsed .tool-key,.shell.collapsed .left-meta{display:none}
+.group-title{font-size:10.5px;color:#9fb0c7;margin:8px 4px 4px;font-weight:bold}
+.tool-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:right;background:#192335;color:#dce6f3;margin-bottom:3px;padding:6px 7px;border-radius:6px}
+.tool-btn:hover{background:#23324b}
+.tool-key{font-size:10px;color:#94a3b8;background:#0f1622;padding:1px 5px;border-radius:4px}
+.center-area{display:flex;flex-direction:column;min-width:0;position:relative;background:#0b1018}
+.ctx-bar{min-height:38px;background:#151f30;border-bottom:1px solid #25344b;padding:5px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px}
+.viewport-wrap{position:relative;flex:1;min-height:0}
+canvas#plan2d{width:100%;height:100%;display:block;touch-action:none;background:#eef2f6}
+#view3d{width:100%;height:100%;position:relative;touch-action:none}
+#view3d canvas{width:100%;height:100%;display:block}
+.live-hud{position:absolute;bottom:10px;right:10px;background:rgba(13,19,29,0.88);border:1px solid #d99b3e;color:#f8fafc;padding:5px 10px;border-radius:8px;font-size:11.5px;pointer-events:none;z-index:5}
+.right-panel{background:#111825;border-right:1px solid #243349;padding:10px;overflow-y:auto}
+.card{background:#182234;border:1px solid #2a3b54;border-radius:9px;padding:9px;margin-bottom:9px}
+.card h4{margin:0 0 6px;font-size:12.5px;color:#f3b34f}
+label{display:block;font-size:11px;color:#b8c7dc;margin:5px 0 2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.hidden{display:none!important}
+.layer-row{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;padding:3px 0}
+.layer-row input{width:auto}
+@media(max-width:920px){
+  body{overflow:auto}
+  .shell,.shell.collapsed{grid-template-columns:52px 1fr;grid-template-rows:62vh auto;height:auto}
+  .right-panel{grid-column:1/-1;border-right:0;border-top:1px solid #243349}
+  .left-bar{height:62vh}
 }
 </style>
 </head>
 <body>
 <header>
-  <div>
-    <span class="logo">ULTRA <span>ARCHITECT</span> 3D</span>
-    <span class="badge" id="engineBadge">جاري الفحص...</span>
+  <div class="hdr-actions">
+    <div class="logo">AI <span>ARCHITECT</span> BIM</div>
+    <span class="pill" id="branchBadge">feat/sketchup-bim-toolbar</span>
+    <span class="pill" id="modeBadge">2D Plan</span>
   </div>
-  <div style="display:flex;gap:6px">
-    <button class="secondary" onclick="resetCamera()">إعادة الكاميرا</button>
-    <button onclick="saveLegacyMeta()">حفظ حالة الجلسة</button>
+  <div class="hdr-actions">
+    <button class="secondary" onclick="setViewMode('2d')">2D</button>
+    <button class="secondary" onclick="setViewMode('3d')">3D</button>
+    <button class="secondary" onclick="undo()">↶ Undo</button>
+    <button class="secondary" onclick="redo()">↷ Redo</button>
+    <button onclick="saveProject()">حفظ</button>
+    <button class="secondary" onclick="exportJSON()">JSON</button>
+    <button class="secondary" onclick="exportDXF()">DXF</button>
+    <button class="secondary" onclick="exportGLB()">GLB</button>
+    <button class="secondary" onclick="toggleFullscreen()">⛶</button>
   </div>
 </header>
 
-<div class="layout">
-  <canvas id="renderCanvas"></canvas>
-  <aside>
-    <div class="card">
-      <h3>1. مجسم CC0 حقيقي (GLB)</h3>
-      <div class="meta">
-        ID: <code>cc0-sheen-chair</code><br>
-        المصدر: Khronos glTF Sample Assets (CC0)<br>
-        الأبعاد المرجعية: ~0.85 × 0.82 × 0.88 م
+<div class="shell" id="shell">
+  <aside class="left-bar">
+    <div class="left-head">
+      <span class="left-meta" style="font-size:11px;color:#f3b34f;font-weight:bold">أدوات BIM</span>
+      <button class="secondary" style="padding:4px 7px" onclick="toggleLeftBar()" title="طي/فتح الشريط">☰</button>
+    </div>
+    <div class="left-scroll" id="toolbarContainer"></div>
+  </aside>
+
+  <main class="center-area">
+    <div class="ctx-bar">
+      <div>
+        <strong id="activeToolTitle">تحديد (Select)</strong>
+        <span class="pill" id="activeToolShortcut">Space</span>
+        <span id="activeToolHint" style="color:#9fb0c7;margin-right:6px">انقر لتحديد عنصر أو Esc للإلغاء</span>
       </div>
-      <button style="width:100%;margin-top:7px" onclick="loadChairGLB()">تحميل وإضافة الكرسي</button>
+      <div class="hdr-actions" id="ctxControls"></div>
     </div>
 
+    <div class="viewport-wrap">
+      <canvas id="plan2d" width="1200" height="800"></canvas>
+      <div id="view3d" class="hidden"></div>
+      <div class="live-hud" id="liveHud">جاهز | جدران: 0 | فتحات: 0 | مجسمات: 0</div>
+    </div>
+  </main>
+
+  <aside class="right-panel">
     <div class="card">
-      <h3>2. خامة PBR معمارية (CC0)</h3>
-      <div class="meta">
-        ID: <code>pbr-polyhaven-floor</code><br>
-        المصدر: Poly Haven / ambientCG (CC0)<br>
-        الدقة: 1K–4K PBR Maps
+      <h4>المشروع (Shared Model)</h4>
+      <div class="grid2">
+        <select id="projectSelect" onchange="switchProject(this.value)"></select>
+        <button class="secondary" onclick="createProjectPrompt()">+ جديد</button>
       </div>
-      <label>دقة الخامة (Texture Resolution)</label>
-      <select id="texRes" onchange="applyPBRMaterial()">
-        <option value="1K">1K (موبايل / سريع)</option>
-        <option value="2K" selected>2K (متوازن)</option>
-        <option value="4K">4K (ريندر عالي)</option>
+      <label>طابق البناء (Floor Level)</label>
+      <select id="activeLevel" onchange="syncAll()">
+        <option value="0">الطابق الأرضي (0.0m)</option>
+        <option value="1">الطابق الأول (+3.2m)</option>
       </select>
-      <label>خشونة السطح (Roughness)</label>
-      <input id="roughnessInput" type="range" min="0.05" max="1" step="0.05" value="0.35" oninput="applyPBRMaterial()">
-      <label>معدنية (Metallic)</label>
-      <input id="metallicInput" type="range" min="0" max="1" step="0.05" value="0.05" oninput="applyPBRMaterial()">
+    </div>
+
+    <div class="card" id="inspectorCard">
+      <h4>خصائص العنصر المحدد</h4>
+      <div id="inspectorEmpty" style="font-size:11.5px;color:#94a3b8">اختر جداراً أو فتحة أو مجسماً لتعديله.</div>
+      <div id="inspectorForm" class="hidden"></div>
     </div>
 
     <div class="card">
-      <h3>3. الإضاءة والبيئة</h3>
-      <label>شدة الإضاءة البيئية (IBL)</label>
-      <input id="envIntensity" type="range" min="0.2" max="2.5" step="0.1" value="1.1" oninput="updateLighting()">
-      <div class="status" id="diagLog">جاهز للفحص...</div>
+      <h4>الطبقات (Layers)</h4>
+      <div id="layersBox"></div>
+    </div>
+
+    <div class="card">
+      <h4>الكاميرا والمقاطع</h4>
+      <div class="grid2">
+        <button class="secondary" onclick="setCameraPreset('top')">علوي Top</button>
+        <button class="secondary" onclick="setCameraPreset('front')">أمامي Front</button>
+        <button class="secondary" onclick="setCameraPreset('side')">جانبي Side</button>
+        <button class="secondary" onclick="setCameraPreset('iso')">منظور 3D</button>
+      </div>
+      <label>مقطع أفقي Section Cut (متر)</label>
+      <input id="sectionCut" type="range" min="0.5" max="6" step="0.2" value="6" oninput="applySectionCut()">
     </div>
   </aside>
 </div>
 
-<script>
-const LEGACY_STORAGE_KEY = 'architectProjects'; // محفوظ دون حذف
-const CHAIR_GLB_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenChair/glTF-Binary/SheenChair.glb';
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
-let engine, scene, camera, shadowGen, floorMesh, loadedChairRoot = null;
-const diag = (msg) => { document.getElementById('diagLog').textContent = msg; };
+const STORAGE_KEY = 'architectProjects';
+const SCALE = 40; // 40px = 1 meter
 
-async function createBestEngine(canvas) {
-  if (navigator.gpu && BABYLON.WebGPUEngine && await BABYLON.WebGPUEngine.IsSupportedAsync) {
-    const gpuEngine = new BABYLON.WebGPUEngine(canvas, { stencil: false });
-    await gpuEngine.initAsync();
-    document.getElementById('engineBadge').textContent = 'WebGPU Active';
-    return gpuEngine;
-  }
-  const glEngine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, antialias: true });
-  document.getElementById('engineBadge').textContent = 'WebGL2 Fallback';
-  return glEngine;
+const TOOLS = [
+  { group:'A. التحديد والرسم (Selection & Drawing)', id:'select', name:'تحديد Select', key:'S', hint:'انقر لتحديد عنصر أو سحبه' },
+  { group:'A. التحديد والرسم (Selection & Drawing)', id:'line', name:'خط Line', key:'L', hint:'ارسم خطاً مرجعياً' },
+  { group:'A. التحديد والرسم (Selection & Drawing)', id:'rect', name:'مستطيل Rect', key:'R', hint:'ارسم غرفة بـ 4 جدران متزامنة' },
+  { group:'A. التحديد والرسم (Selection & Drawing)', id:'circle', name:'دائرة Circle', key:'C', hint:'أضف عنصراً دائرياً' },
+  { group:'A. التحديد والرسم (Selection & Drawing)', id:'arc', name:'قوس Arc', key:'A', hint:'أضف قوساً معمارياً' },
+  { group:'A. التحديد والرسم (Selection & Drawing)', id:'eraser', name:'ممحاة Eraser', key:'E', hint:'انقر على عنصر لحذفه' },
+  { group:'A. التحديد والرسم (Selection & Drawing)', id:'tape', name:'متر قياس Tape', key:'T', hint:'قِس المسافة بين نقطتين' },
+  { group:'A. التحديد والرسم (Selection & Drawing)', id:'dim', name:'أبعاد Dimension', key:'D', hint:'أضف خط قياس بين جدارين' },
+  { group:'A. التحديد والرسم (Selection & Drawing)', id:'move', name:'تحريك Move', key:'M', hint:'اسحب العنصر المحدد' },
+  { group:'A. التحديد والرسم (Selection & Drawing)', id:'copy', name:'نسخ Copy', key:'V', hint:'انسخ العنصر المحدد' },
+  { group:'A. التحديد والرسم (Selection & Drawing)', id:'rotate', name:'تدوير Rotate', key:'O', hint:'دوّر العنصر 15° لكل نقرة' },
+  { group:'A. التحديد والرسم (Selection & Drawing)', id:'scale', name:'تحجيم Scale', key:'K', hint:'كبّر أو صغّر العنصر' },
+  { group:'A. التحديد والرسم (Selection & Drawing)', id:'offset', name:'إزاحة Offset', key:'F', hint:'أزح الجدار بمقدار 0.5م' },
+
+  { group:'B. الإنشاء المعماري (Architectural)', id:'wall', name:'جدار Wall', key:'W', hint:'اسحب لرسم جدار متزامن 2D/3D' },
+  { group:'B. الإنشاء المعماري (Architectural)', id:'push_wall', name:'دفع/سحب جدار', key:'P', hint:'ارفع أو أنزل ارتفاع الجدار المحدد' },
+  { group:'B. الإنشاء المعماري (Architectural)', id:'door', name:'باب Door', key:'DR', hint:'انقر على جدار لفتح باب حقيقي' },
+  { group:'B. الإنشاء المعماري (Architectural)', id:'window', name:'شباك Window', key:'WN', hint:'انقر على جدار لفتح شباك حقيقي' },
+  { group:'B. الإنشاء المعماري (Architectural)', id:'column', name:'عمود Column', key:'CL', hint:'أضف عموداً إنشائياً' },
+  { group:'B. الإنشاء المعماري (Architectural)', id:'beam', name:'جسر Beam', key:'BM', hint:'أضف جسراً علوياً' },
+  { group:'B. الإنشاء المعماري (Architectural)', id:'stair', name:'درج Stair', key:'ST', hint:'أضف درجا ًمتزامناً' },
+  { group:'B. الإنشاء المعماري (Architectural)', id:'slab', name:'بلاطة Floor Slab', key:'SL', hint:'أضف بلاطة أرضية' },
+  { group:'B. الإنشاء المعماري (Architectural)', id:'ceiling', name:'سقف Ceiling', key:'CG', hint:'أضف سقفاً داخلياً' },
+  { group:'B. الإنشاء المعماري (Architectural)', id:'roof', name:'سطح Roof', key:'RF', hint:'أضف سقفاً/بيتونة' },
+  { group:'B. الإنشاء المعماري (Architectural)', id:'room', name:'غرفة Room', key:'RM', hint:'اسحب لتوليد غرفة كاملة' },
+
+  { group:'C. النمذجة 3D (3D Modeling)', id:'box', name:'مكعب Solid Box', key:'B1', hint:'أضف كتلة 3D' },
+  { group:'C. النمذجة 3D (3D Modeling)', id:'cylinder', name:'أسطوانة Cylinder', key:'B2', hint:'أضف أسطوانة 3D' },
+  { group:'C. النمذجة 3D (3D Modeling)', id:'sphere', name:'كرة Sphere', key:'B3', hint:'أضف مجسماً كروياً' },
+  { group:'C. النمذجة 3D (3D Modeling)', id:'group', name:'تجميع Group', key:'G', hint:'اجمع العناصر المحددة' },
+  { group:'C. النمذجة 3D (3D Modeling)', id:'ungroup', name:'فك تجميع', key:'UG', hint:'فك تجميع المجموعة' },
+
+  { group:'D. الخامات والديكور (Materials)', id:'paint', name:'طلاء Paint', key:'PT', hint:'طبّق خامة الجدار المختارة' },
+  { group:'D. الخامات والديكور (Materials)', id:'furniture', name:'أثاث Furniture', key:'FN', hint:'أضف قطعة أثاث بقياس حقيقي' },
+  { group:'D. الخامات والديكور (Materials)', id:'light', name:'إنارة Light', key:'LT', hint:'أضف نقطة إنارة' },
+  { group:'D. الخامات والديكور (Materials)', id:'landscape', name:'حديقة Landscape', key:'LS', hint:'أضف شجرة/عشب خارجي' },
+
+  { group:'E. الكاميرا والعرض (Camera & View)', id:'orbit', name:'مدار Orbit', key:'V1', hint:'دوران الكاميرا' },
+  { group:'E. الكاميرا والعرض (Camera & View)', id:'pan', name:'تحريك Pan', key:'V2', hint:'إزاحة الكاميرا' },
+  { group:'E. الكاميرا والعرض (Camera & View)', id:'zoom', name:'تقريب Zoom', key:'V3', hint:'تقريب/إبعاد الكاميرا' },
+  { group:'E. الكاميرا والعرض (Camera & View)', id:'hide', name:'إخفاء/إظهار', key:'H', hint:'إخفاء أو إظهار العنصر المحدد' },
+
+  { group:'F. التحرير والتحكم (Edit & Project)', id:'lock', name:'قفل/فتح Lock', key:'LK', hint:'قفل أو فتح العنصر المحدد' },
+  { group:'F. التحرير والتحكم (Edit & Project)', id:'dup', name:'تكرار Duplicate', key:'DP', hint:'تكرار العنصر المحدد' },
+  { group:'F. التحرير والتحكم (Edit & Project)', id:'del', name:'حذف Delete', key:'Del', hint:'حذف العنصر المحدد' }
+];
+
+const MATERIALS = {
+  plaster: { name:'طلاء ناعم', color:0xf1efe9, rough:0.85, metal:0.02 },
+  stone:   { name:'حجر طبيعي', color:0xc8bda9, rough:0.92, metal:0.05 },
+  concrete:{ name:'خرسانة',     color:0x9aa3ad, rough:0.88, metal:0.08 },
+  wood:    { name:'خشب دافئ',  color:0x9c6644, rough:0.72, metal:0.05 },
+  marble:  { name:'رخام فاخر',  color:0xeef2f6, rough:0.25, metal:0.15 }
+};
+
+let projects = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+if (!projects.length) {
+  projects = [{
+    id: Date.now(),
+    name: 'فيلا BIM افتراضية',
+    model: {
+      walls: [
+        { id:'w1', level:0, x1:-5, z1:-3.5, x2:5, z2:-3.5, heightM:3.0, thicknessCm:20, type:'external', material:'plaster', locked:false, layer:'walls', openings:[] },
+        { id:'w2', level:0, x1:5, z1:-3.5, x2:5, z2:3.5, heightM:3.0, thicknessCm:20, type:'external', material:'plaster', locked:false, layer:'walls', openings:[{id:'o1',kind:'window',offsetM:3.5,widthM:2.0,heightM:1.4,sillM:0.9,frameCm:6,swing:'in'}] },
+        { id:'w3', level:0, x1:5, z1:3.5, x2:-5, z2:3.5, heightM:3.0, thicknessCm:20, type:'external', material:'plaster', locked:false, layer:'walls', openings:[{id:'o2',kind:'door',offsetM:5.0,widthM:1.0,heightM:2.15,sillM:0,frameCm:6,swing:'in'}] },
+        { id:'w4', level:0, x1:-5, z1:3.5, x2:-5, z2:-3.5, heightM:3.0, thicknessCm:20, type:'external', material:'plaster', locked:false, layer:'walls', openings:[] }
+      ],
+      elements: [
+        { id:'e1', level:0, kind:'slab', x:0, z:0, w:10.4, d:7.4, h:0.25, rot:0, material:'marble', locked:false, layer:'structure' },
+        { id:'e2', level:0, kind:'furniture', x:0, z:-1.5, w:2.4, d:0.95, h:0.85, material:'wood', locked:false, layer:'furniture' }
+      ],
+      layers: { walls:true, openings:true, structure:true, furniture:true, landscape:true }
+    }
+  }];
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
 }
 
-function createProceduralCC0FloorTexture(resLabel) {
-  const size = resLabel === '4K' ? 1024 : resLabel === '2K' ? 512 : 256;
-  const dt = new BABYLON.DynamicTexture('cc0FloorDT', { width: size, height: size }, scene, true);
-  const ctx = dt.getContext();
-  ctx.fillStyle = '#d8d2c7';
-  ctx.fillRect(0, 0, size, size);
-  const step = size / 4;
-  ctx.strokeStyle = 'rgba(80,75,68,0.35)';
-  ctx.lineWidth = Math.max(1, size / 256);
-  for (let i = 0; i <= 4; i++) {
-    ctx.beginPath(); ctx.moveTo(i * step, 0); ctx.lineTo(i * step, size); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, i * step); ctx.lineTo(size, i * step); ctx.stroke();
-  }
-  dt.update();
-  return dt;
-}
+let currentProject = projects[0];
+let activeTool = 'wall';
+let viewMode = '2d';
+let selectedRef = null; // { kind:'wall'|'element', id }
+let undoStack = [], redoStack = [];
+let dragStart = null, dragCurrent = null, tapeMeasure = null;
 
-function applyPBRMaterial() {
-  if (!scene || !floorMesh) return;
-  const res = document.getElementById('texRes').value;
-  const rough = Number(document.getElementById('roughnessInput').value);
-  const metal = Number(document.getElementById('metallicInput').value);
+// Three.js
+let scene, camera, renderer, controls, modelGroup, threeReady = false;
+const canvas2d = document.getElementById('plan2d');
+const ctx2d = canvas2d.getContext('2d');
 
-  const pbr = floorMesh.material instanceof BABYLON.PBRMaterial
-    ? floorMesh.material
-    : new BABYLON.PBRMaterial('archFloorPBR', scene);
+function cloneModel(){ return JSON.parse(JSON.stringify(currentProject.model)); }
+function pushUndo(){ undoStack.push(JSON.stringify(currentProject.model)); if(undoStack.length>50)undoStack.shift(); redoStack=[]; }
+window.undo = ()=>{ if(!undoStack.length)return; redoStack.push(JSON.stringify(currentProject.model)); currentProject.model=JSON.parse(undoStack.pop()); selectedRef=null; syncAll(); };
+window.redo = ()=>{ if(!redoStack.length)return; undoStack.push(JSON.stringify(currentProject.model)); currentProject.model=JSON.parse(redoStack.pop()); selectedRef=null; syncAll(); };
 
-  pbr.albedoTexture = createProceduralCC0FloorTexture(res);
-  pbr.albedoTexture.uScale = 6;
-  pbr.albedoTexture.vScale = 6;
-  pbr.roughness = rough;
-  pbr.metallic = metal;
-  pbr.environmentIntensity = Number(document.getElementById('envIntensity').value);
-  floorMesh.material = pbr;
-  diag(`PBR Floor (${res}) | Roughness: ${rough} | Metallic: ${metal}`);
-}
+function uid(p){ return p + '_' + Math.random().toString(36).slice(2,7); }
+function level(){ return Number(document.getElementById('activeLevel').value) || 0; }
 
-function updateLighting() {
-  if (!scene) return;
-  const intensity = Number(document.getElementById('envIntensity').value);
-  scene.environmentIntensity = intensity;
-  if (floorMesh && floorMesh.material) floorMesh.material.environmentIntensity = intensity;
-}
-
-function resetCamera() {
-  if (!camera) return;
-  camera.setPosition(new BABYLON.Vector3(3.2, 2.2, 3.8));
-  camera.setTarget(new BABYLON.Vector3(0, 0.45, 0));
-}
-
-async function loadChairGLB() {
-  if (!scene) return;
-  diag('جاري تحميل SheenChair.glb...');
-  try {
-    if (loadedChairRoot) { loadedChairRoot.dispose(); loadedChairRoot = null; }
-    const res = await BABYLON.SceneLoader.ImportMeshAsync('', '', CHAIR_GLB_URL, scene, undefined, '.glb');
-    const root = new BABYLON.TransformNode('cc0ChairRoot', scene);
-    res.meshes.forEach(m => {
-      if (m.parent === null) m.parent = root;
-      if (m instanceof BABYLON.Mesh && shadowGen) {
-        shadowGen.addShadowCaster(m, true);
-        m.receiveShadows = true;
-      }
+function buildToolbar(){
+  const box = document.getElementById('toolbarContainer');
+  const groups = [...new Set(TOOLS.map(t=>t.group))];
+  box.innerHTML = '';
+  groups.forEach(g=>{
+    const gt = document.createElement('div');
+    gt.className = 'group-title';
+    gt.textContent = g;
+    box.appendChild(gt);
+    TOOLS.filter(t=>t.group===g).forEach(t=>{
+      const b = document.createElement('button');
+      b.className = 'tool-btn' + (t.id===activeTool?' active':'');
+      b.dataset.tool = t.id;
+      b.title = `${t.name} (${t.key})`;
+      b.innerHTML = `<span class="tool-text">${t.name}</span><span class="tool-key">${t.key}</span>`;
+      b.onclick = ()=>selectTool(t.id);
+      box.appendChild(b);
     });
-    const bounds = root.getHierarchyBoundingVectors(true);
-    const height = Math.max(0.01, bounds.max.y - bounds.min.y);
-    const scaleFactor = 0.88 / height; // أبعاد واقعية بالمتر
-    root.scaling.setAll(scaleFactor);
-    root.position.y = -bounds.min.y * scaleFactor;
-    loadedChairRoot = root;
+  });
+}
 
-    const finalBounds = root.getHierarchyBoundingVectors(true);
-    const w = ((finalBounds.max.x - finalBounds.min.x) * 100).toFixed(0);
-    const d = ((finalBounds.max.z - finalBounds.min.z) * 100).toFixed(0);
-    const h = ((finalBounds.max.y - finalBounds.min.y) * 100).toFixed(0);
-    diag(`تم تحميل GLB بنجاح\nالأبعاد: ${w}×${d}×${h} سم`);
-  } catch (err) {
-    diag('فشل تحميل GLB (تحقق من الشبكة/CORS):\n' + err.message);
+function selectTool(id){
+  activeTool = id;
+  dragStart = null; dragCurrent = null;
+  document.querySelectorAll('.tool-btn').forEach(b=>b.classList.toggle('active', b.dataset.tool===id));
+  const t = TOOLS.find(x=>x.id===id) || TOOLS[0];
+  document.getElementById('activeToolTitle').textContent = t.name;
+  document.getElementById('activeToolShortcut').textContent = t.key;
+  document.getElementById('activeToolHint').textContent = t.hint;
+  renderContextControls();
+}
+
+function renderContextControls(){
+  const c = document.getElementById('ctxControls');
+  c.innerHTML = `
+    <span style="color:#cbd5e1">خامة:</span>
+    <select id="ctxMat" style="width:auto" onchange="syncAll()">
+      ${Object.entries(MATERIALS).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}
+    </select>
+    <span style="color:#cbd5e1">ارتفاع جدار(م):</span>
+    <input id="ctxWallH" type="number" step="0.1" value="3.0" style="width:68px">
+    <span style="color:#cbd5e1">سماكة(سم):</span>
+    <input id="ctxWallT" type="number" step="1" value="20" style="width:62px">
+  `;
+}
+
+window.toggleLeftBar = ()=>document.getElementById('shell').classList.toggle('collapsed');
+window.toggleFullscreen = ()=>{ if(!document.fullscreenElement)document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
+
+window.setViewMode = async (m)=>{
+  viewMode = m;
+  document.getElementById('modeBadge').textContent = m==='3d' ? '3D Perspective' : '2D Plan';
+  canvas2d.classList.toggle('hidden', m!=='2d');
+  document.getElementById('view3d').classList.toggle('hidden', m!=='3d');
+  if(m==='3d'){ await initThree(); build3D(); }
+  draw2D();
+};
+
+function toWorld(e){
+  const r = canvas2d.getBoundingClientRect();
+  const px = (e.clientX - r.left) * (canvas2d.width / r.width);
+  const py = (e.clientY - r.top) * (canvas2d.height / r.height);
+  const wx = (px - canvas2d.width/2) / SCALE;
+  const wz = (py - canvas2d.height/2) / SCALE;
+  return { x: Math.round(wx*4)/4, z: Math.round(wz*4)/4 }; // سناب 0.25م
+}
+
+function snapPoint(pt){
+  let best = pt, minD = 0.35;
+  currentProject.model.walls.forEach(w=>{
+    if(w.level!==level())return;
+    for(const p of [{x:w.x1,z:w.z1},{x:w.x2,z:w.z2}]){
+      const d = Math.hypot(pt.x-p.x, pt.z-p.z);
+      if(d<minD){ minD=d; best={x:p.x,z:p.z}; }
+    }
+  });
+  return best;
+}
+
+function distToSegment(p,a,b){
+  const dx=b.x-a.x, dz=b.z-a.z, l2=dx*dx+dz*dz;
+  if(!l2)return Math.hypot(p.x-a.x,p.z-a.z);
+  let t=((p.x-a.x)*dx+(p.z-a.z)*dz)/l2; t=Math.max(0,Math.min(1,t));
+  return { d:Math.hypot(p.x-(a.x+t*dx),p.z-(a.z+t*dz)), t };
+}
+
+function hitTest(pt){
+  const lv = level();
+  for(const e of currentProject.model.elements){
+    if(e.level!==lv)continue;
+    if(Math.abs(pt.x-e.x)<=(e.w||1)/2 && Math.abs(pt.z-e.z)<=(e.d||1)/2) return {kind:'element',id:e.id};
+  }
+  for(const w of currentProject.model.walls){
+    if(w.level!==lv)continue;
+    const res = distToSegment(pt,{x:w.x1,z:w.z1},{x:w.x2,z:w.z2});
+    if(res.d < 0.3) return {kind:'wall',id:w.id,t:res.t};
+  }
+  return null;
+}
+
+canvas2d.addEventListener('pointerdown', e=>{
+  const pt = snapPoint(toWorld(e));
+  const hit = hitTest(pt);
+  const mat = document.getElementById('ctxMat')?.value || 'plaster';
+  const wH = Number(document.getElementById('ctxWallH')?.value) || 3.0;
+  const wT = Number(document.getElementById('ctxWallT')?.value) || 20;
+
+  if(activeTool==='select'){ selectedRef = hit; renderInspector(); draw2D(); return; }
+  if(activeTool==='eraser' && hit){ pushUndo(); removeRef(hit); syncAll(); return; }
+  if(activeTool==='rotate' && hit){ pushUndo(); rotateRef(hit,15); syncAll(); return; }
+  if(activeTool==='scale' && hit){ pushUndo(); scaleRef(hit,1.15); syncAll(); return; }
+  if(activeTool==='dup' && hit){ pushUndo(); dupRef(hit); syncAll(); return; }
+  if(activeTool==='lock' && hit){ pushUndo(); toggleLockRef(hit); syncAll(); return; }
+  if(activeTool==='hide' && hit){ pushUndo(); toggleHideRef(hit); syncAll(); return; }
+  if(activeTool==='paint' && hit){ pushUndo(); paintRef(hit,mat); syncAll(); return; }
+  if(activeTool==='push_wall' && hit && hit.kind==='wall'){
+    pushUndo();
+    const w = currentProject.model.walls.find(x=>x.id===hit.id);
+    if(w && !w.locked) w.heightM = Number((w.heightM + 0.4).toFixed(2));
+    selectedRef = hit; syncAll(); return;
+  }
+  if((activeTool==='door'||activeTool==='window') && hit && hit.kind==='wall'){
+    pushUndo();
+    const w = currentProject.model.walls.find(x=>x.id===hit.id);
+    const len = Math.hypot(w.x2-w.x1,w.z2-w.z1);
+    const isDoor = activeTool==='door';
+    w.openings.push({
+      id:uid('op'), kind:activeTool,
+      offsetM: Number((len*hit.t).toFixed(2)),
+      widthM: isDoor?1.0:1.8, heightM: isDoor?2.15:1.3,
+      sillM: isDoor?0:0.9, frameCm:6, swing:'in'
+    });
+    selectedRef = {kind:'wall',id:w.id}; syncAll(); return;
+  }
+  if(['column','beam','stair','slab','ceiling','roof','box','cylinder','sphere','furniture','light','landscape','circle'].includes(activeTool)){
+    pushUndo();
+    const dims = {
+      column:{w:0.4,d:0.4,h:wH,layer:'structure'},
+      beam:{w:2.4,d:0.35,h:0.4,layer:'structure'},
+      stair:{w:1.2,d:3.0,h:wH,layer:'structure'},
+      slab:{w:4,d:4,h:0.25,layer:'structure'},
+      ceiling:{w:4,d:4,h:0.2,layer:'structure'},
+      roof:{w:5,d:5,h:0.35,layer:'structure'},
+      furniture:{w:2.2,d:0.95,h:0.85,layer:'furniture'},
+      light:{w:0.4,d:0.4,h:0.2,layer:'furniture'},
+      landscape:{w:2.2,d:2.2,h:3.5,layer:'landscape'}
+    }[activeTool] || {w:1.2,d:1.2,h:1.2,layer:'structure'};
+    const el = {id:uid('el'),level:level(),kind:activeTool,x:pt.x,z:pt.z,w:dims.w,d:dims.d,h:dims.h,rot:0,material:mat,locked:false,hidden:false,layer:dims.layer};
+    currentProject.model.elements.push(el);
+    selectedRef = {kind:'element',id:el.id}; syncAll(); return;
+  }
+  dragStart = pt; dragCurrent = pt;
+});
+
+canvas2d.addEventListener('pointermove', e=>{
+  if(!dragStart)return;
+  dragCurrent = snapPoint(toWorld(e));
+  const len = Math.hypot(dragCurrent.x-dragStart.x,dragCurrent.z-dragStart.z);
+  document.getElementById('liveHud').textContent = `قياس حي: ${len.toFixed(2)} م (${Math.round(len*100)} سم)`;
+  draw2D();
+});
+
+canvas2d.addEventListener('pointerup', ()=>{
+  if(!dragStart || !dragCurrent)return;
+  const a=dragStart, b=dragCurrent;
+  const mat = document.getElementById('ctxMat')?.value || 'plaster';
+  const wH = Number(document.getElementById('ctxWallH')?.value) || 3.0;
+  const wT = Number(document.getElementById('ctxWallT')?.value) || 20;
+  const lv = level();
+
+  if(activeTool==='tape'){ tapeMeasure = {a,b}; }
+  else if((activeTool==='wall'||activeTool==='line'||activeTool==='offset') && Math.hypot(b.x-a.x,b.z-a.z)>0.2){
+    pushUndo();
+    const off = activeTool==='offset'?0.5:0;
+    const w = {id:uid('w'),level:lv,x1:a.x+off,z1:a.z+off,x2:b.x+off,z2:b.z+off,heightM:wH,thicknessCm:wT,type:'external',material:mat,locked:false,hidden:false,layer:'walls',openings:[]};
+    currentProject.model.walls.push(w);
+    selectedRef = {kind:'wall',id:w.id};
+  }else if((activeTool==='rect'||activeTool==='room') && Math.abs(b.x-a.x)>0.5 && Math.abs(b.z-a.z)>0.5){
+    pushUndo();
+    const segs = [[a.x,a.z,b.x,a.z],[b.x,a.z,b.x,b.z],[b.x,b.z,a.x,b.z],[a.x,b.z,a.x,a.z]];
+    segs.forEach(([x1,z1,x2,z2])=>currentProject.model.walls.push({id:uid('w'),level:lv,x1,z1,x2,z2,heightM:wH,thicknessCm:wT,type:'external',material:mat,locked:false,hidden:false,layer:'walls',openings:[]}));
+    if(activeTool==='room'){
+      currentProject.model.elements.push({id:uid('el'),level:lv,kind:'slab',x:(a.x+b.x)/2,z:(a.z+b.z)/2,w:Math.abs(b.x-a.x)+0.4,d:Math.abs(b.z-a.z)+0.4,h:0.25,material:'marble',locked:false,hidden:false,layer:'structure'});
+    }
+  }else if(activeTool==='move' && selectedRef){
+    pushUndo();
+    if(selectedRef.kind==='element'){const el=currentProject.model.elements.find(x=>x.id===selectedRef.id);if(el&&!el.locked){el.x=b.x;el.z=b.z;}}
+    else{const w=currentProject.model.walls.find(x=>x.id===selectedRef.id);if(w&&!w.locked){const dx=b.x-a.x,dz=b.z-a.z;w.x1+=dx;w.x2+=dx;w.z1+=dz;w.z2+=dz;}}
+  }
+  dragStart=null; dragCurrent=null; syncAll();
+});
+
+function removeRef(ref){
+  if(ref.kind==='wall')currentProject.model.walls=currentProject.model.walls.filter(w=>w.id!==ref.id);
+  else currentProject.model.elements=currentProject.model.elements.filter(e=>e.id!==ref.id);
+  selectedRef=null;
+}
+function rotateRef(ref,deg){
+  if(ref.kind==='element'){const e=currentProject.model.elements.find(x=>x.id===ref.id);if(e&&!e.locked)e.rot=(e.rot||0)+deg;}
+}
+function scaleRef(ref,f){
+  if(ref.kind==='element'){const e=currentProject.model.elements.find(x=>x.id===ref.id);if(e&&!e.locked){e.w=+(e.w*f).toFixed(2);e.d=+(e.d*f).toFixed(2);}}
+}
+function dupRef(ref){
+  if(ref.kind==='element'){const e=currentProject.model.elements.find(x=>x.id===ref.id);if(e){const c=JSON.parse(JSON.stringify(e));c.id=uid('el');c.x+=1;currentProject.model.elements.push(c);}}
+}
+function toggleLockRef(ref){
+  const obj = ref.kind==='wall'?currentProject.model.walls.find(w=>w.id===ref.id):currentProject.model.elements.find(e=>e.id===ref.id);
+  if(obj)obj.locked=!obj.locked;
+}
+function toggleHideRef(ref){
+  const obj = ref.kind==='wall'?currentProject.model.walls.find(w=>w.id===ref.id):currentProject.model.elements.find(e=>e.id===ref.id);
+  if(obj)obj.hidden=!obj.hidden;
+}
+function paintRef(ref,mat){
+  const obj = ref.kind==='wall'?currentProject.model.walls.find(w=>w.id===ref.id):currentProject.model.elements.find(e=>e.id===ref.id);
+  if(obj&&!obj.locked)obj.material=mat;
+}
+
+function renderInspector(){
+  const empty=document.getElementById('inspectorEmpty'), form=document.getElementById('inspectorForm');
+  if(!selectedRef){empty.classList.remove('hidden');form.classList.add('hidden');return;}
+  empty.classList.add('hidden');form.classList.remove('hidden');
+  const m = currentProject.model;
+  if(selectedRef.kind==='wall'){
+    const w = m.walls.find(x=>x.id===selectedRef.id); if(!w)return;
+    const len = Math.hypot(w.x2-w.x1,w.z2-w.z1).toFixed(2);
+    form.innerHTML = `
+      <div style="font-size:11px;color:#93c5fd">جدار | الطول: ${len}م (${Math.round(len*100)}سم) | فتحات: ${w.openings.length}</div>
+      <label>الارتفاع (م)</label><input id="propH" type="number" step="0.1" value="${w.heightM}">
+      <label>السماكة (سم)</label><input id="propT" type="number" step="1" value="${w.thicknessCm}">
+      <label>النوع</label>
+      <select id="propType"><option value="external">خارجي</option><option value="internal">داخلي</option><option value="partition">قاطع</option></select>
+      <button style="width:100%;margin-top:7px" onclick="applyWallProps('${w.id}')">تطبيق وتحديث 2D/3D</button>
+    `;
+    document.getElementById('propType').value = w.type || 'external';
+  }else{
+    const e = m.elements.find(x=>x.id===selectedRef.id); if(!e)return;
+    form.innerHTML = `
+      <div style="font-size:11px;color:#93c5fd">عنصر: ${e.kind}</div>
+      <label>العرض W (م)</label><input id="propW" type="number" step="0.1" value="${e.w}">
+      <label>العمق D (م)</label><input id="propD" type="number" step="0.1" value="${e.d}">
+      <label>الارتفاع H (م)</label><input id="propH" type="number" step="0.1" value="${e.h}">
+      <button style="width:100%;margin-top:7px" onclick="applyElProps('${e.id}')">تطبيق وتحديث 2D/3D</button>
+    `;
   }
 }
 
-function saveLegacyMeta() {
-  const existing = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || '[]');
-  localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(existing));
-  diag(`تم التحقق من حفظ ${existing.length} مشروع سابق بدون حذف.`);
+window.applyWallProps = (id)=>{
+  pushUndo();
+  const w = currentProject.model.walls.find(x=>x.id===id);
+  w.heightM = Number(document.getElementById('propH').value)||3;
+  w.thicknessCm = Number(document.getElementById('propT').value)||20;
+  w.type = document.getElementById('propType').value;
+  syncAll();
+};
+window.applyElProps = (id)=>{
+  pushUndo();
+  const e = currentProject.model.elements.find(x=>x.id===id);
+  e.w = Number(document.getElementById('propW').value)||1;
+  e.d = Number(document.getElementById('propD').value)||1;
+  e.h = Number(document.getElementById('propH').value)||1;
+  syncAll();
+};
+
+function renderLayers(){
+  const box = document.getElementById('layersBox');
+  const ly = currentProject.model.layers;
+  box.innerHTML = Object.entries(ly).map(([k,v])=>`
+    <div class="layer-row"><span>${k}</span><input type="checkbox" ${v?'checked':''} onchange="toggleLayer('${k}',this.checked)"></div>
+  `).join('');
+}
+window.toggleLayer = (k,v)=>{ currentProject.model.layers[k]=v; syncAll(); };
+
+function draw2D(){
+  const w=canvas2d.width, h=canvas2d.height, cx=w/2, cy=h/2, lv=level(), ly=currentProject.model.layers;
+  ctx2d.fillStyle='#eef2f6'; ctx2d.fillRect(0,0,w,h);
+  ctx2d.strokeStyle='#dce3ea'; ctx2d.lineWidth=1;
+  for(let x=cx%SCALE;x<w;x+=SCALE){ctx2d.beginPath();ctx2d.moveTo(x,0);ctx2d.lineTo(x,h);ctx2d.stroke();}
+  for(let y=cy%SCALE;y<h;y+=SCALE){ctx2d.beginPath();ctx2d.moveTo(0,y);ctx2d.lineTo(w,y);ctx2d.stroke();}
+
+  currentProject.model.elements.forEach(e=>{
+    if(e.level!==lv || e.hidden || !ly[e.layer])return;
+    const isSel = selectedRef?.kind==='element' && selectedRef.id===e.id;
+    ctx2d.save();
+    ctx2d.translate(cx+e.x*SCALE, cy+e.z*SCALE);
+    ctx2d.rotate((e.rot||0)*Math.PI/180);
+    ctx2d.fillStyle = e.kind==='slab'?'rgba(148,163,184,0.28)':(e.kind==='furniture'?'#8b5a2b':'#3b82f6');
+    ctx2d.fillRect(-e.w*SCALE/2,-e.d*SCALE/2,e.w*SCALE,e.d*SCALE);
+    if(isSel){ctx2d.strokeStyle='#d99b3e';ctx2d.lineWidth=3;ctx2d.strokeRect(-e.w*SCALE/2,-e.d*SCALE/2,e.w*SCALE,e.d*SCALE);}
+    ctx2d.restore();
+  });
+
+  currentProject.model.walls.forEach(wObj=>{
+    if(wObj.level!==lv || wObj.hidden || !ly.walls)return;
+    const x1=cx+wObj.x1*SCALE, y1=cy+wObj.z1*SCALE, x2=cx+wObj.x2*SCALE, y2=cy+wObj.z2*SCALE;
+    const isSel = selectedRef?.kind==='wall' && selectedRef.id===wObj.id;
+    ctx2d.strokeStyle = isSel ? '#d99b3e' : (wObj.locked?'#64748b':'#1e293b');
+    ctx2d.lineWidth = Math.max(4, (wObj.thicknessCm/100)*SCALE);
+    ctx2d.beginPath(); ctx2d.moveTo(x1,y1); ctx2d.lineTo(x2,y2); ctx2d.stroke();
+
+    const lenM = Math.hypot(wObj.x2-wObj.x1,wObj.z2-wObj.z1);
+    const ang = Math.atan2(wObj.z2-wObj.z1,wObj.x2-wObj.x1);
+    if(ly.openings){
+      wObj.openings.forEach(op=>{
+        const ox = cx+(wObj.x1+Math.cos(ang)*op.offsetM)*SCALE;
+        const oy = cy+(wObj.z1+Math.sin(ang)*op.offsetM)*SCALE;
+        ctx2d.fillStyle = op.kind==='door'?'#f59e0b':'#38bdf8';
+        ctx2d.fillRect(ox-6,oy-6,12,12);
+      });
+    }
+    ctx2d.fillStyle='#0f172a'; ctx2d.font='bold 11px Tahoma';
+    ctx2d.fillText(`${lenM.toFixed(2)}m | h:${wObj.heightM}m`, (x1+x2)/2+6, (y1+y2)/2-6);
+  });
+
+  if(dragStart && dragCurrent){
+    ctx2d.strokeStyle='#d99b3e'; ctx2d.setLineDash([6,4]); ctx2d.lineWidth=2;
+    ctx2d.strokeRect(cx+dragStart.x*SCALE, cy+dragStart.z*SCALE, (dragCurrent.x-dragStart.x)*SCALE, (dragCurrent.z-dragStart.z)*SCALE);
+    ctx2d.setLineDash([]);
+  }
+  if(tapeMeasure){
+    const d=Math.hypot(tapeMeasure.b.x-tapeMeasure.a.x,tapeMeasure.b.z-tapeMeasure.a.z);
+    ctx2d.strokeStyle='#dc2626'; ctx2d.lineWidth=2;
+    ctx2d.beginPath(); ctx2d.moveTo(cx+tapeMeasure.a.x*SCALE,cy+tapeMeasure.a.z*SCALE); ctx2d.lineTo(cx+tapeMeasure.b.x*SCALE,cy+tapeMeasure.b.z*SCALE); ctx2d.stroke();
+    ctx2d.fillStyle='#dc2626'; ctx2d.fillText(`${d.toFixed(2)} m`, cx+tapeMeasure.b.x*SCALE+6, cy+tapeMeasure.b.z*SCALE);
+  }
+
+  const openCount = currentProject.model.walls.reduce((s,w)=>s+w.openings.length,0);
+  document.getElementById('liveHud').textContent = `جدران: ${currentProject.model.walls.length} | فتحات: ${openCount} | مجسمات: ${currentProject.model.elements.length}`;
 }
 
-async function init() {
-  const canvas = document.getElementById('renderCanvas');
-  engine = await createBestEngine(canvas);
-  scene = new BABYLON.Scene(engine);
-  scene.clearColor = new BABYLON.Color4(0.08, 0.11, 0.16, 1);
-  scene.imageProcessingConfiguration.toneMappingEnabled = true;
-  scene.imageProcessingConfiguration.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
-
-  camera = new BABYLON.ArcRotateCamera('archCam', Math.PI / 4, Math.PI / 3, 4.8, new BABYLON.Vector3(0, 0.45, 0), scene);
-  camera.attachControl(canvas, true);
-  camera.wheelPrecision = 40;
-  camera.lowerRadiusLimit = 1.2;
-  camera.upperRadiusLimit = 25;
-  camera.panningSensibility = 600;
-
-  const envTex = BABYLON.CubeTexture.CreateFromPrefilteredData('https://playground.babylonjs.com/textures/environment.env', scene);
-  scene.environmentTexture = envTex;
-  scene.environmentIntensity = 1.1;
-
-  const dirLight = new BABYLON.DirectionalLight('sunLight', new BABYLON.Vector3(-1.5, -3, -1.2), scene);
-  dirLight.position = new BABYLON.Vector3(6, 9, 5);
-  dirLight.intensity = 2.2;
-  shadowGen = new BABYLON.ShadowGenerator(1024, dirLight);
-  shadowGen.usePercentageCloserFiltering = true;
-
-  floorMesh = BABYLON.MeshBuilder.CreateGround('archFloor', { width: 12, height: 12 }, scene);
-  floorMesh.receiveShadows = true;
-  applyPBRMaterial();
-
-  const pipeline = new BABYLON.DefaultRenderingPipeline('defaultPipeline', true, scene, [camera]);
-  pipeline.samples = 4;
-  pipeline.fxaaEnabled = true;
-
-  engine.runRenderLoop(() => scene.render());
-  window.addEventListener('resize', () => engine.resize());
-  await loadChairGLB();
+async function initThree(){
+  if(threeReady)return;
+  const host = document.getElementById('view3d');
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x101826);
+  camera = new THREE.PerspectiveCamera(50, host.clientWidth/host.clientHeight, 0.1, 200);
+  camera.position.set(11, 9, 12);
+  renderer = new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  renderer.setSize(host.clientWidth, host.clientHeight);
+  renderer.shadowMap.enabled = true;
+  host.appendChild(renderer.domElement);
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x334155,1.2));
+  const dir = new THREE.DirectionalLight(0xfff5e0,2.1); dir.position.set(12,18,10); dir.castShadow=true; scene.add(dir);
+  modelGroup = new THREE.Group(); scene.add(modelGroup);
+  threeReady = true;
+  (function loop(){ requestAnimationFrame(loop); controls.update(); renderer.render(scene,camera); })();
 }
 
-init();
+function build3D(){
+  if(!threeReady)return;
+  while(modelGroup.children.length) modelGroup.remove(modelGroup.children[0]);
+  const ly = currentProject.model.layers;
+
+  currentProject.model.elements.forEach(e=>{
+    if(e.hidden || !ly[e.layer])return;
+    const baseY = (e.level||0)*3.2;
+    const spec = MATERIALS[e.material] || MATERIALS.wood;
+    const geo = e.kind==='cylinder'?new THREE.CylinderGeometry(e.w/2,e.w/2,e.h,16):e.kind==='sphere'?new THREE.SphereGeometry(e.w/2,16,16):new THREE.BoxGeometry(e.w,e.h,e.d);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:e.kind==='slab'?0xcbd5e1:spec.color,roughness:spec.rough,metalness:spec.metal}));
+    mesh.position.set(e.x, baseY + e.h/2, e.z);
+    mesh.rotation.y = -(e.rot||0)*Math.PI/180;
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    modelGroup.add(mesh);
+  });
+
+  currentProject.model.walls.forEach(w=>{
+    if(w.hidden || !ly.walls)return;
+    const baseY = (w.level||0)*3.2;
+    const len = Math.hypot(w.x2-w.x1,w.z2-w.z1); if(len<0.05)return;
+    const thick = (w.thicknessCm||20)/100;
+    const spec = MATERIALS[w.material] || MATERIALS.plaster;
+    const mat = new THREE.MeshStandardMaterial({color:spec.color,roughness:spec.rough,metalness:spec.metal});
+    const wg = new THREE.Group();
+    wg.position.set((w.x1+w.x2)/2, baseY, (w.z1+w.z2)/2);
+    wg.rotation.y = -Math.atan2(w.z2-w.z1,w.x2-w.x1);
+
+    // بناء الجدار حول الفتحات الفعلية (أعمدة + عتب + جلسة) لإنشاء فتحات حقيقية
+    const ops = (ly.openings ? [...w.openings] : []).sort((a,b)=>a.offsetM-b.offsetM);
+    let cur = 0;
+    ops.forEach(op=>{
+      const start = Math.max(0, op.offsetM - op.widthM/2);
+      const end = Math.min(len, op.offsetM + op.widthM/2);
+      if(start>cur){
+        const segLen = start-cur;
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(segLen,w.heightM,thick),mat);
+        seg.position.set(-len/2 + cur + segLen/2, w.heightM/2, 0);
+        seg.castShadow=true; wg.add(seg);
+      }
+      if(op.sillM>0){
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(end-start,op.sillM,thick),mat);
+        sill.position.set(-len/2 + (start+end)/2, op.sillM/2, 0);
+        wg.add(sill);
+      }
+      const topY = (op.sillM||0)+op.heightM;
+      if(topY<w.heightM){
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(end-start,w.heightM-topY,thick),mat);
+        lintel.position.set(-len/2 + (start+end)/2, topY + (w.heightM-topY)/2, 0);
+        wg.add(lintel);
+      }
+      // إطار الباب/الشباك
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(end-start,op.heightM,thick+0.06),new THREE.MeshStandardMaterial({color:op.kind==='door'?0x6b4423:0x38bdf8,transparent:op.kind==='window',opacity:op.kind==='window'?0.35:1}));
+      frame.position.set(-len/2 + (start+end)/2, (op.sillM||0)+op.heightM/2, 0);
+      wg.add(frame);
+      cur = end;
+    });
+    if(cur<len){
+      const segLen = len-cur;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(segLen,w.heightM,thick),mat);
+      seg.position.set(-len/2 + cur + segLen/2, w.heightM/2, 0);
+      seg.castShadow=true; wg.add(seg);
+    }
+    modelGroup.add(wg);
+  });
+}
+
+window.setCameraPreset = (p)=>{
+  if(!camera||!controls)return;
+  if(p==='top')camera.position.set(0,22,0.01);
+  else if(p==='front')camera.position.set(0,2.5,16);
+  else if(p==='side')camera.position.set(16,2.5,0);
+  else camera.position.set(11,9,12);
+  controls.update();
+};
+
+window.applySectionCut = ()=>{
+  const cut = Number(document.getElementById('sectionCut').value);
+  if(!modelGroup)return;
+  modelGroup.traverse(o=>{ if(o.isMesh && o.material){ o.material.clippingPlanes=[new THREE.Plane(new THREE.Vector3(0,-1,0),cut)]; renderer.localClippingEnabled=true; }});
+};
+
+function syncAll(){
+  renderInspector(); renderLayers(); draw2D();
+  if(viewMode==='3d') build3D();
+}
+
+window.saveProject = ()=>{
+  const idx = projects.findIndex(p=>p.id===currentProject.id);
+  if(idx>=0)projects[idx]=currentProject; else projects.unshift(currentProject);
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(projects));
+  alert('تم حفظ المشروع في localStorage');
+};
+
+window.createProjectPrompt = ()=>{
+  const name = prompt('اسم المشروع الجديد:'); if(!name)return;
+  const p = {id:Date.now(),name,model:{walls:[],elements:[],layers:{walls:true,openings:true,structure:true,furniture:true,landscape:true}}};
+  projects.unshift(p); currentProject=p; refreshProjectSelect(); syncAll();
+};
+window.switchProject = (id)=>{ currentProject=projects.find(p=>String(p.id)===String(id))||projects[0]; syncAll(); };
+function refreshProjectSelect(){
+  const s=document.getElementById('projectSelect');
+  s.innerHTML=projects.map(p=>`<option value="${p.id}" ${p.id===currentProject.id?'selected':''}>${p.name}</option>`).join('');
+}
+
+window.exportJSON = ()=>dl(new Blob([JSON.stringify(currentProject,null,2)],{type:'application/json'}),'bim-project.json');
+window.exportDXF = ()=>{
+  let d='0\nSECTION\n2\nENTITIES\n';
+  currentProject.model.walls.forEach(w=>d+=`0\nLINE\n8\nWALLS\n10\n${w.x1}\n20\n${-w.z1}\n30\n0\n11\n${w.x2}\n21\n${-w.z2}\n31\n0\n`);
+  d+='0\nENDSEC\n0\nEOF'; dl(new Blob([d],{type:'application/dxf'}),'bim-plan.dxf');
+};
+window.exportGLB = async ()=>{
+  if(viewMode!=='3d')await setViewMode('3d');
+  new GLTFExporter().parse(modelGroup,res=>dl(new Blob([res],{type:'model/gltf-binary'}),'bim-model.glb'),e=>alert(e),{binary:true});
+};
+function dl(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
+
+window.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){dragStart=null;dragCurrent=null;tapeMeasure=null;selectTool('select');draw2D();}
+  if(e.key==='Delete'&&selectedRef){pushUndo();removeRef(selectedRef);syncAll();}
+});
+
+buildToolbar(); renderContextControls(); refreshProjectSelect(); syncAll();
 </script>
 </body>
 </html>
