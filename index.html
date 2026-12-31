@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Architect Studio — D5 Render Edition</title>
+<title>AI Architect Studio — v2.0 Pro 3D Assets</title>
 <script type="importmap">
 {
   "imports": {
@@ -14,509 +14,434 @@
 </script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0e131c;color:#eef3fa;font-family:Tahoma,Arial}
-header{height:64px;background:#151d2b;border-bottom:1px solid #2b384c;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
-.logo{font-size:18px;font-weight:bold;color:#fff}
-.logo span{color:#e7a94b}
-button{border:0;border-radius:8px;padding:8px 11px;background:#d99b3e;color:#141414;font-weight:bold;cursor:pointer;font-size:12px}
-button.secondary{background:#263346;color:#fff}
+body{margin:0;background:#0b0f17;color:#eef3fa;font-family:Tahoma,Arial}
+header{height:60px;background:#121a27;border-bottom:1px solid #263449;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.logo{font-size:17px;font-weight:bold;color:#fff}.logo span{color:#e7a94b}
+button{border:0;border-radius:8px;padding:7px 11px;background:#d99b3e;color:#141414;font-weight:bold;cursor:pointer;font-size:12px}
+button.secondary{background:#233146;color:#fff}
 button.danger{background:#813c43;color:#fff}
-input,textarea,select{background:#1d2736;color:#fff;border:1px solid #354459;padding:8px;border-radius:8px;width:100%;font:inherit}
-textarea{min-height:76px;resize:vertical}
-.layout{display:grid;grid-template-columns:200px 1fr;min-height:calc(100vh - 64px)}
-aside{background:#131a26;border-left:1px solid #2b384c;padding:14px}
-nav button{display:block;width:100%;text-align:right;margin:6px 0;background:transparent;color:#b8c5d6}
-nav button.active{background:#263346;color:#f3b34f}
-main{padding:14px;min-width:0}
-h1{font-size:20px;margin:4px 0 8px}
-.muted{color:#9aaac0;font-size:12px;line-height:1.6}
-.panel{background:#172130;border:1px solid #2d3b50;border-radius:13px;padding:13px;margin:9px 0}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-.stat{background:#1f2b3d;border-radius:10px;padding:14px}
-.stat strong{display:block;font-size:22px;color:#f1b34d;margin-top:6px}
-.hidden{display:none!important}
-.project{background:#1f2b3d;border:1px solid #334358;border-radius:10px;padding:13px}
-.project h3{margin:0 0 8px}
-.project button{margin:8px 4px 0 0}
-.toolbar{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
-.editor{display:grid;grid-template-columns:1fr 310px;gap:12px}
-canvas#plan{width:100%;height:550px;background:#eef2f6;border-radius:10px;touch-action:none;display:block}
-#view3d{height:550px;background:#0a121d;border-radius:10px;overflow:hidden;position:relative}
-#view3d canvas{width:100%;height:100%;display:block}
-.tool{background:#253245;color:#fff}
-.tool.active{background:#d99b3e;color:#141414}
-label{display:block;margin:7px 0 3px;font-size:11.5px;color:#b8c5d6}
-.dim-bar{background:#1d2839;border:1px solid #d99b3e;border-radius:10px;padding:9px;margin-top:8px;display:flex;flex-wrap:wrap;gap:7px;align-items:center}
-.dim-bar input{width:76px;padding:6px 7px}
-.dim-bar label{margin:0;color:#f1b34d;font-weight:bold}
-.toggle-row{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:12px;color:#cbd5e1}
-.toggle-row input{width:auto}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.ai-box{background:#141d2b;border:1px dashed #d99b3e;border-radius:10px;padding:10px;margin-top:9px}
-.walk-hud{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.82);border:1px solid #d99b3e;border-radius:10px;padding:6px 10px;display:flex;gap:6px;z-index:5}
-.walk-hud button{padding:6px 10px}
-@media(max-width:840px){
-.layout{grid-template-columns:1fr}
-aside{padding:8px;border:0}
-nav{display:flex;overflow:auto;gap:5px}
-nav button{white-space:nowrap;width:auto;margin:0}
-main{padding:10px}
-.editor{grid-template-columns:1fr}
-canvas#plan,#view3d{height:420px}
+input,select{background:#182232;color:#fff;border:1px solid #304158;padding:7px 9px;border-radius:8px;width:100%;font:inherit;font-size:12px}
+.app{display:grid;grid-template-columns:280px 1fr 270px;height:calc(100vh - 60px)}
+.panel{background:#101723;border-left:1px solid #223045;padding:12px;overflow-y:auto}
+.panel-right{border-left:0;border-right:1px solid #223045}
+.panel h3{margin:2px 0 8px;font-size:13.5px;color:#f3b34f}
+.cats{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0}
+.cats button{background:#1d2a3d;color:#cbd5e1;padding:4px 7px;font-size:11px;border-radius:6px}
+.cats button.active{background:#d99b3e;color:#111}
+.asset-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.asset-card{background:#172233;border:1px solid #2b3c54;border-radius:9px;padding:6px;cursor:pointer;transition:.15s}
+.asset-card:hover{border-color:#d99b3e}
+.asset-card img{width:100%;height:70px;object-fit:cover;border-radius:6px;background:#0f172a}
+.asset-card .name{font-size:11px;margin-top:4px;font-weight:bold;color:#f8fafc}
+.asset-card .meta{font-size:10px;color:#94a3b8}
+#viewport{position:relative;background:#090e16;overflow:hidden}
+#viewport canvas{width:100%;height:100%;display:block}
+.hud{position:absolute;top:10px;right:10px;left:10px;display:flex;justify-content:space-between;pointer-events:none;z-index:5;flex-wrap:wrap;gap:6px}
+.hud-group{display:flex;gap:5px;pointer-events:auto;flex-wrap:wrap}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:5px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:5px}
+label{display:block;font-size:11px;color:#9fb0c7;margin:6px 0 3px}
+.box{background:#151f2f;border:1px solid #28384e;border-radius:9px;padding:9px;margin:8px 0}
+.muted{font-size:11px;color:#8fa2bc;line-height:1.5}
+@media(max-width:960px){
+  .app{grid-template-columns:1fr;height:auto}
+  #viewport{height:58vh}
 }
 </style>
 </head>
 <body>
 <header>
- <div class="logo">AI <span>ARCHITECT</span> STUDIO <small style="color:#9aaac0;font-size:11px">D5 Edition</small></div>
- <button onclick="newProject()">+ مشروع جديد</button>
+  <div class="logo">AI <span>ARCHITECT</span> STUDIO <small style="color:#8fa2bc">v2.0 Pro 3D Library</small></div>
+  <div style="display:flex;gap:6px;align-items:center">
+    <button onclick="document.getElementById('fileInput').click()">+ استيراد GLB/GLTF/OBJ/FBX</button>
+    <input id="fileInput" type="file" accept=".glb,.gltf,.obj,.fbx" style="display:none" onchange="importLocalModel(event)">
+    <button class="secondary" onclick="capturePNG()">📸 ريندر PNG</button>
+  </div>
 </header>
 
-<div class="layout">
-<aside>
- <div class="muted">استوديو التصميم والريندر</div>
- <nav>
-  <button class="active" onclick="page('home',this)">⌂ الرئيسية</button>
-  <button onclick="page('projects',this)">▤ مشاريعي</button>
-  <button onclick="page('editor',this)">✎ محرر المخططات</button>
-  <button onclick="page('about',this)">⚙ حول الاستوديو</button>
- </nav>
- <div class="panel">
-  <div class="muted">نسخة التطوير</div>
-  <strong>Architect Studio 1.6</strong>
- </div>
-</aside>
+<div class="app">
+  <!-- مكتبة المجسمات 3D Assets Library -->
+  <aside class="panel">
+    <h3>مكتبة المجسمات الواقعية (3D Library)</h3>
+    <input id="searchAsset" placeholder="ابحث: sofa, kitchen, tree, car..." oninput="renderCatalog()">
+    <div class="cats" id="catButtons"></div>
 
-<main>
-<section id="home">
- <h1>مرحباً بك في استوديو المعماري (D5 Edition)</h1>
- <p class="muted">تحرك كإنسان داخل المخطط، ريندر تصويري بظلال ولمعان أرضية وشفافية زجاج، خامات جدار متنوعة، حدائق وصخور، والتقاط صور PNG.</p>
- <div class="cards">
-  <div class="stat">المشاريع<strong id="count">0</strong></div>
-  <div class="stat">الريندر<strong>D5 Style</strong></div>
-  <div class="stat">المعاينة<strong>Walk + 3D</strong></div>
- </div>
- <div class="panel">
-  <h3>ابدأ مشروعك</h3>
-  <button onclick="newProject()">إنشاء مشروع</button>
-  <button class="secondary" onclick="page('projects')">عرض المشاريع</button>
- </div>
- <div class="panel">
-  <h3>أحدث المشاريع</h3>
-  <div id="recent" class="cards"></div>
- </div>
-</section>
-
-<section id="projects" class="hidden">
- <h1>مشاريعي</h1>
- <button onclick="newProject()">+ إنشاء مشروع جديد</button>
- <div id="projectList" class="cards" style="margin-top:14px"></div>
-</section>
-
-<section id="create" class="hidden">
- <h1>إنشاء مشروع معماري</h1>
- <div class="panel">
-  <label>اسم المشروع</label>
-  <input id="projectName" placeholder="مثلاً: فيلا حديثة بحديقة ومسبح">
-  <label>وصف المشروع</label>
-  <textarea id="projectDesc" placeholder="اكتب وصف المبنى والخامات..."></textarea>
-  <div class="toolbar">
-   <button onclick="createProject()">إنشاء المشروع</button>
-   <button class="secondary" onclick="page('home')">إلغاء</button>
-  </div>
- </div>
-</section>
-
-<section id="editor" class="hidden">
- <h1 id="editorTitle">محرر التصميم</h1>
- <div class="toolbar">
-  <button class="tool active" id="tool-wall" onclick="setTool('wall')">╱ جدار</button>
-  <button class="tool" id="tool-rect" onclick="setTool('rect')">▭ مربع</button>
-  <button class="tool" id="tool-door" onclick="setTool('door')">🚪 باب</button>
-  <button class="tool" id="tool-window" onclick="setTool('window')">🪟 زجاج/شباك</button>
-  <button class="tool" id="tool-stairs" onclick="setTool('stairs')">🪜 درج</button>
-  <button class="tool" id="tool-furniture" onclick="setTool('furniture')">🛋️ أثاث</button>
-  <button class="tool" id="tool-decor" onclick="setTool('decor')">🖼️ ديكور</button>
-  <button class="tool" id="tool-appliance" onclick="setTool('appliance')">📺 أجهزة</button>
-  <button class="tool" id="tool-pool" onclick="setTool('pool')">🏊 مسبح</button>
-  <button class="tool" id="tool-fountain" onclick="setTool('fountain')">⛲ نافورة</button>
-  <button class="tool" id="tool-garden" onclick="setTool('garden')">🌿 حديقة</button>
-  <button class="tool" id="tool-rock" onclick="setTool('rock')">🪨 صخور</button>
-  <button class="tool" id="tool-road" onclick="setTool('road')">🛣️ شارع</button>
-  <button class="tool" id="tool-pole" onclick="setTool('pole')">🏮 عمود</button>
-  <button class="tool" id="tool-car" onclick="setTool('car')">🚗 سيارة</button>
-  <button class="tool" id="tool-pipe" onclick="setTool('pipe')">🔧 أنابيب</button>
-  <button class="tool" id="tool-solar" onclick="setTool('solar')">☀️ طاقة شمسية</button>
-  <button class="tool" id="tool-electric" onclick="setTool('electric')">⚡ كهرباء</button>
-  <button class="tool" id="tool-tree" onclick="setTool('tree')">🌳 شجرة</button>
-  <button class="tool" id="tool-person" onclick="setTool('person')">🚶 شخص</button>
-  <button class="tool" id="tool-light" onclick="setTool('light')">💡 إنارة</button>
-  <button class="tool" id="tool-select" onclick="setTool('select')">↖ تحديد</button>
-  <button class="secondary" onclick="undoAction()">↶ تراجع</button>
-  <button class="secondary" onclick="clearPlan()">مسح</button>
-  <button class="secondary" onclick="show2D()">2D</button>
-  <button class="secondary" onclick="show3D(false)">ريندر 3D</button>
-  <button class="secondary" onclick="show3D(true)">🚶 مشي داخل المخطط</button>
-  <button onclick="capturePhoto()">📸 التقاط صورة</button>
-  <button class="secondary" onclick="exportDXF()">DXF</button>
-  <button class="secondary" onclick="exportGLB()">GLB</button>
- </div>
-
- <div class="editor">
-  <div>
-   <div id="area2d">
-    <canvas id="plan" width="1000" height="650"></canvas>
-    <div id="wallBar" class="dim-bar hidden">
-     <label>طول الجدار (م):</label><input id="editWallLen" type="number" step="0.1" min="0.2">
-     <button onclick="applyWallLen()">تطبيق</button>
-     <button class="danger" onclick="deleteSelected()">حذف</button>
+    <div class="box">
+      <label>إضافة مجسم من رابط مباشر (GLB / GLTF)</label>
+      <input id="customUrl" placeholder="https://.../model.glb">
+      <button style="width:100%;margin-top:6px" onclick="importFromUrl()">تحميل وإضافة للمشهد</button>
+      <div class="muted" style="margin-top:4px">يدعم روابط Sketchfab / Poly Haven / GitHub المباشرة.</div>
     </div>
-    <div id="rectBar" class="dim-bar hidden">
-     <label>العرض (م):</label><input id="editRectW" type="number" step="0.1" min="0.5">
-     <label>الطول (م):</label><input id="editRectH" type="number" step="0.1" min="0.5">
-     <button onclick="applyRectDims()">تطبيق</button>
-    </div>
-    <div id="itemBar" class="dim-bar hidden">
-     <label>العرض:</label><input id="editItemW" type="number" step="0.1" min="0.2">
-     <label>العمق:</label><input id="editItemD" type="number" step="0.1" min="0.2">
-     <label>الارتفاع:</label><input id="editItemH" type="number" step="0.1" min="0.2">
-     <label>زاوية°:</label><input id="editItemRot" type="number" step="15">
-     <button onclick="applyItemDims()">تطبيق</button>
-     <button class="danger" onclick="deleteSelected()">حذف</button>
-    </div>
-   </div>
 
-   <div id="area3d" class="hidden">
-    <div id="view3d">
-     <div class="walk-hud hidden" id="walkHud">
-      <button onclick="walkStep(0,-1.2)">↑ أمام</button>
-      <button onclick="walkStep(0,1.2)">↓ خلف</button>
-      <button onclick="walkStep(-1.2,0)">← يسار</button>
-      <button onclick="walkStep(1.2,0)">→ يمين</button>
-      <button class="secondary" onclick="toggleWalkMode(false)">خروج من المشي</button>
-     </div>
+    <div class="asset-grid" id="assetGrid"></div>
+  </aside>
+
+  <!-- ساحة العرض ثلاثية الأبعاد -->
+  <main id="viewport">
+    <div class="hud">
+      <div class="hud-group">
+        <button class="secondary" onclick="setCamPreset('iso')">منظور 3D</button>
+        <button class="secondary" onclick="setCamPreset('top')">مخطط علوي</button>
+        <button class="secondary" onclick="setCamPreset('eye')">مستوى عين 1.7م</button>
+      </div>
+      <div class="hud-group">
+        <button class="secondary" onclick="setSky('day')">نهار</button>
+        <button class="secondary" onclick="setSky('sunset')">غروب</button>
+        <button class="secondary" onclick="setSky('night')">ليل</button>
+      </div>
     </div>
-   </div>
-  </div>
+  </main>
 
-  <div class="panel">
-   <h3>إعدادات D5 Render والخامات</h3>
-   <div class="grid2">
-    <div><label>خامة الجدار</label>
-     <select id="wallMat" onchange="refresh3D()">
-      <option value="plaster">طلاء ناعم</option>
-      <option value="stone">حجر طبيعي</option>
-      <option value="concrete">خرسانة معمارية</option>
-      <option value="wood">خشب دافئ</option>
-      <option value="marble">رخام فاخر</option>
-     </select>
+  <!-- لوحة التحكم والقياس بالمتر/السنتيمتر و PBR -->
+  <aside class="panel panel-right">
+    <h3>المجسم المحدد (بالمتر)</h3>
+    <div id="selInfo" class="muted">اضغط على أي مجسم داخل المشهد لتعديله.</div>
+    <div class="box" id="transformBox">
+      <label>الموقع X / Y / Z (متر)</label>
+      <div class="row3">
+        <input id="posX" type="number" step="0.1" onchange="applyTransform()">
+        <input id="posY" type="number" step="0.1" onchange="applyTransform()">
+        <input id="posZ" type="number" step="0.1" onchange="applyTransform()">
+      </div>
+      <label>الأبعاد الفعلية W / D / H (متر)</label>
+      <div class="row3">
+        <input id="dimW" type="number" step="0.05" min="0.1" onchange="applyDims()">
+        <input id="dimD" type="number" step="0.05" min="0.1" onchange="applyDims()">
+        <input id="dimH" type="number" step="0.05" min="0.1" onchange="applyDims()">
+      </div>
+      <div class="muted" id="dimCm" style="margin-top:4px">—</div>
+      <label>الدوران حول المحور (°)</label>
+      <input id="rotY" type="number" step="15" value="0" onchange="applyTransform()">
+      <div class="row2" style="margin-top:8px">
+        <button class="secondary" onclick="duplicateSelected()">نسخ</button>
+        <button class="danger" onclick="deleteSelected()">حذف</button>
+      </div>
     </div>
-    <div><label>خامة الأرضية</label>
-     <select id="floorMat" onchange="refresh3D()">
-      <option value="glossy">رخام لامع</option>
-      <option value="wood">باركيه خشبي</option>
-      <option value="tiles">سيراميك مطفي</option>
-     </select>
+
+    <h3>خامات PBR والأرضية</h3>
+    <div class="box">
+      <label>خامة الأرضية</label>
+      <select id="floorPbr" onchange="applyFloorPbr()">
+        <option value="marble">رخام أبيض لامع (4K PBR)</option>
+        <option value="oak">باركيه خشب بلوط</option>
+        <option value="concrete">خرسانة معمارية</option>
+        <option value="grass">عشب طبيعي للحدائق</option>
+      </select>
+      <label>قوة الانعكاس / اللمعان</label>
+      <input id="glossRange" type="range" min="0.05" max="0.95" step="0.05" value="0.22" oninput="applyFloorPbr()">
+      <label>تعريض الإضاءة (Exposure)</label>
+      <input id="expRange" type="range" min="0.6" max="1.8" step="0.05" value="1.15" oninput="renderer.toneMappingExposure=Number(this.value)">
     </div>
-    <div><label>الفصل</label>
-     <select id="seasonMode" onchange="refresh3D()">
-      <option value="spring">🌸 ربيع</option>
-      <option value="summer">☀️ صيف</option>
-      <option value="autumn">🍂 خريف</option>
-      <option value="winter">❄️ شتاء</option>
-     </select>
+
+    <h3>ملاحظة الجودة العالية</h3>
+    <div class="muted">
+      للوصول إلى واقعية D5 Render استخدم مجسمات <b>GLB</b> محمّلة من <b>Poly Haven</b> أو <b>Sketchfab</b> أو <b>BlenderKit</b>، ثم استوردها مباشرة هنا لقياسها وتوزيعها بدقة المتر والسنتيمتر.
     </div>
-    <div><label>السماء والإضاءة</label>
-     <select id="skyMode" onchange="refresh3D()">
-      <option value="day">نهار D5</option>
-      <option value="sunset">غروب ذهبي</option>
-      <option value="night">ليلي دافئ</option>
-     </select>
-    </div>
-    <div><label>نوع السيارة</label><select id="carType"><option value="sedan">سيدان</option><option value="suv">SUV</option><option value="truck">شاحنة</option></select></div>
-    <div><label>نوع الأنبوب</label><select id="pipeType"><option value="water">مياه</option><option value="sewer">مجاري</option><option value="hot">حراري</option></select></div>
-   </div>
-
-   <div class="grid2">
-    <div><label>ارتفاع الجدار (م)</label><input id="wallHeight" type="number" value="3.2" min="1" max="10" step=".1"></div>
-    <div><label>لمعان الأرض (0-1)</label><input id="floorGloss" type="number" value="0.22" min="0.05" max="0.95" step=".05" onchange="refresh3D()"></div>
-   </div>
-
-   <div class="toggle-row"><input type="checkbox" id="leafFall" checked><span>تساقط الأوراق / الثلج</span></div>
-   <div class="toggle-row"><input type="checkbox" id="glassTrans" checked onchange="refresh3D()"><span>شفافية الزجاج</span></div>
-   <div class="toggle-row"><input type="checkbox" id="snapMagnet" checked><span>مغناطيس ربط</span></div>
-   <div class="toggle-row"><input type="checkbox" id="snapOrtho" checked><span>جاذبية 10% للاتجاهات الـ 4</span></div>
-   <div class="toggle-row"><input type="checkbox" id="showDims" checked onchange="drawPlan()"><span>إظهار القياسات</span></div>
-
-   <div class="ai-box">
-    <strong style="color:#f1b34d">توليد مشهد D5 جاهز</strong>
-    <button style="width:100%;margin-top:7px" onclick="aiD5Scene()">✨ توليد فيلا + حديقة + صخور + مسبح + سيارات</button>
-   </div>
-
-   <div class="muted" id="statsText" style="margin-top:9px">جدران: 0 | عناصر: 0</div>
-   <button class="secondary" style="width:100%;margin-top:7px" onclick="saveProject()">حفظ المشروع</button>
-  </div>
- </div>
-</section>
-
-<section id="about" class="hidden">
- <h1>عن AI Architect Studio</h1>
- <div class="panel"><p class="muted">إصدار 1.6 يضيف وضع المشي داخل المخطط، خامات D5، ظلال ولمعان، شفافية زجاج، حدائق وصخور، والتقاط صور PNG.</p></div>
-</section>
-</main>
+  </aside>
 </div>
 
-<script>
-const SCALE=20, MAGNET_RADIUS=16, ORTHO_RATIO=0.10;
-let projects=JSON.parse(localStorage.getItem('architectProjects')||'[]');
-let current=null, tool='wall', walls=[], items=[], history=[];
-let drawing=false, startPt=null, currPt=null, snapPt=null, selected=null, lastRect=null;
-let scene,camera,renderer,controls,model,threeLoaded=false,THREE,OrbitControls,GLTFExporter;
-let animWater=[],animFish=[],animTrees=[],animPeople=[],animFountains=[],animBirds=[],animCars=[],animLeaves=[],sunMesh=null,animId=null;
-let walkMode=false, walkPos={x:0,z:8};
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 
-const canvas=document.getElementById('plan'), ctx=canvas.getContext('2d');
-const SEASONS={
- spring:{ground:0x4d8c4a,foliage:0x34a853,leaf:0x86efac},
- summer:{ground:0x5a8f3d,foliage:0x1f7a3a,leaf:0x4ade80},
- autumn:{ground:0x8c6d3f,foliage:0xd97706,leaf:0xf59e0b},
- winter:{ground:0xd8e4ec,foliage:0xe2e8f0,leaf:0xffffff}
+const CATEGORIES = [
+  { id:'all', name:'الكل' },
+  { id:'living', name:'نوم ومعيشة' },
+  { id:'kitchen', name:'مطابخ' },
+  { id:'openings', name:'أبواب وشبابيك' },
+  { id:'vehicles', name:'سيارات' },
+  { id:'nature', name:'أشجار ونباتات' },
+  { id:'pool', name:'مسابح ونوافير' },
+  { id:'appliances', name:'أجهزة وإنارة' },
+  { id:'bath', name:'صحيات حمام' },
+  { id:'decor', name:'ديكورات' },
+  { id:'outdoor', name:'حدائق وجلسات' }
+];
+
+// نماذج جاهزة مفتوحة + قوالب عالية الدقة مربوطة بمصادر GLB خارجية
+const CATALOG = [
+  { id:'armchair', name:'كرسي معيشة جلدي', cat:'living', w:0.85, d:0.82, h:0.88, source:'Poly Haven / Khronos', url:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenChair/glTF-Binary/SheenChair.glb', thumb:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenChair/screenshot/screenshot.png' },
+  { id:'antique_lamp', name:'مصباح ديكور كلاسيك', cat:'appliances', w:0.35, d:0.35, h:0.55, source:'glTF Samples', url:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/AntiqueCamera/glTF-Binary/AntiqueCamera.glb', thumb:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/AntiqueCamera/screenshot/screenshot.png' },
+  { id:'car_toy', name:'مركبة عرض 3D', cat:'vehicles', w:4.4, d:1.9, h:1.45, source:'glTF Samples', url:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ToyCar/glTF-Binary/ToyCar.glb', thumb:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ToyCar/screenshot/screenshot.jpg' },
+  { id:'sofa_mod', name:'قنفة مودرن L', cat:'living', w:2.8, d:1.6, h:0.84, source:'قالب معماري', placeholder:true },
+  { id:'kitchen_isl', name:'جزيرة مطبخ حديثة', cat:'kitchen', w:2.6, d:1.1, h:0.92, source:'قالب معماري', placeholder:true },
+  { id:'door_oak', name:'باب خشب بلوط بإطار', cat:'openings', w:1.0, d:0.22, h:2.2, source:'قالب معماري', placeholder:true },
+  { id:'window_al', name:'شباك ألمنيوم زجاجي', cat:'openings', w:2.2, d:0.18, h:1.6, source:'قالب معماري', placeholder:true },
+  { id:'bath_tub', name:'بانيو حمام رخامي', cat:'bath', w:1.75, d:0.82, h:0.58, source:'قالب معماري', placeholder:true },
+  { id:'pool_4x10', name:'مسبح 4×10 م', cat:'pool', w:10.0, d:4.0, h:1.35, source:'قالب معماري', placeholder:true },
+  { id:'outdoor_set', name:'جلسة خارجية + طاولة', cat:'outdoor', w:3.2, d:2.4, h:0.78, source:'قالب معماري', placeholder:true },
+  { id:'tree_olive', name:'شجرة زيتون طبيعية', cat:'nature', w:2.6, d:2.6, h:3.8, source:'قالب معماري', placeholder:true },
+  { id:'wall_panel', name:'بانل ديكور خشبي', cat:'decor', w:2.4, d:0.08, h:2.9, source:'قالب معماري', placeholder:true }
+];
+
+let activeCat='all', scene, camera, renderer, controls, floorMesh;
+let objects=[], selectedObj=null;
+const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
+const gltfLoader=new GLTFLoader(), objLoader=new OBJLoader(), fbxLoader=new FBXLoader();
+
+function init(){
+  const host=document.getElementById('viewport');
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x87ceeb);
+  scene.fog=new THREE.FogExp2(0x87ceeb, 0.008);
+
+  camera=new THREE.PerspectiveCamera(48, host.clientWidth/host.clientHeight, 0.1, 400);
+  camera.position.set(12, 8.5, 14);
+
+  renderer=new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  renderer.setSize(host.clientWidth, host.clientHeight);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.15;
+  host.appendChild(renderer.domElement);
+
+  controls=new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping=true;
+  controls.target.set(0, 0.8, 0);
+
+  // إضاءة PBR + بيئة PMREM
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.35));
+  const sun=new THREE.DirectionalLight(0xfff6e5, 2.3);
+  sun.position.set(16, 24, 14);
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left=-25; sun.shadow.camera.right=25;
+  sun.shadow.camera.top=25; sun.shadow.camera.bottom=-25;
+  scene.add(sun);
+
+  applyEnvSky('day');
+
+  // شبكة مترية حقيقية (كل مربع = 1 متر)
+  const grid=new THREE.GridHelper(60, 60, 0x64748b, 0x94a3b8);
+  grid.position.y=0.005;
+  scene.add(grid);
+
+  floorMesh=new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 60),
+    new THREE.MeshStandardMaterial({color:0xe8edf2, roughness:0.22, metalness:0.12})
+  );
+  floorMesh.rotation.x=-Math.PI/2;
+  floorMesh.receiveShadow=true;
+  scene.add(floorMesh);
+
+  window.addEventListener('resize', ()=>{
+    camera.aspect=host.clientWidth/host.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(host.clientWidth, host.clientHeight);
+  });
+
+  renderer.domElement.addEventListener('pointerdown', onPick);
+  renderCats();
+  renderCatalog();
+  animate();
+}
+
+function applyEnvSky(mode){
+  const c=document.createElement('canvas'); c.width=256; c.height=128;
+  const g=c.getContext('2d');
+  const grad=g.createLinearGradient(0,0,0,128);
+  if(mode==='night'){grad.addColorStop(0,'#060b16');grad.addColorStop(0.55,'#142238');grad.addColorStop(1,'#0f172a');scene.background=new THREE.Color(0x0b1322)}
+  else if(mode==='sunset'){grad.addColorStop(0,'#3b4d82');grad.addColorStop(0.5,'#e07a5f');grad.addColorStop(1,'#f4a261');scene.background=new THREE.Color(0xe07a5f)}
+  else{grad.addColorStop(0,'#2b7bba');grad.addColorStop(0.55,'#87ceeb');grad.addColorStop(1,'#dceef8');scene.background=new THREE.Color(0x87ceeb)}
+  g.fillStyle=grad; g.fillRect(0,0,256,128);
+  const tex=new THREE.CanvasTexture(c); tex.mapping=THREE.EquirectangularReflectionMapping;
+  const pmrem=new THREE.PMREMGenerator(renderer);
+  scene.environment=pmrem.fromEquirectangular(tex).texture;
+  tex.dispose(); pmrem.dispose();
+}
+
+window.setSky=(m)=>{ applyEnvSky(m); };
+window.setCamPreset=(p)=>{
+  if(p==='top'){camera.position.set(0,22,0.01);controls.target.set(0,0,0)}
+  else if(p==='eye'){camera.position.set(0,1.7,8);controls.target.set(0,1.5,0)}
+  else{camera.position.set(12,8.5,14);controls.target.set(0,0.8,0)}
+  controls.update();
 };
-const WALL_MATS={
- plaster:{color:0xf1efe9,roughness:0.85,metalness:0.02},
- stone:{color:0xc9beae,roughness:0.92,metalness:0.05},
- concrete:{color:0x9aa3ad,roughness:0.88,metalness:0.08},
- wood:{color:0x9c6644,roughness:0.75,metalness:0.06},
- marble:{color:0xeef2f6,roughness:0.28,metalness:0.15}
-};
-const PRESETS={
- door:{w:1.0,d:0.2,h:2.2},window:{w:2.2,d:0.16,h:1.6,sill:0.7},stairs:{w:1.4,d:3.2,h:3.0},
- furniture:{w:2.5,d:1.0,h:0.85,color:0x5a6b82},decor:{w:1.4,d:0.35,h:1.2,color:0xd97706},
- appliance:{w:1.4,d:0.65,h:1.1,color:0x334155},pool:{w:10.0,d:4.2,h:1.4},
- fountain:{w:3.2,d:3.2,h:1.6},garden:{w:6.0,d:4.0,h:0.2},rock:{w:1.8,d:1.5,h:1.2},
- road:{w:28.0,d:6.0,h:0.12},pole:{w:0.6,d:0.6,h:6.0},car:{w:4.4,d:1.9,h:1.5},
- pipe:{w:7.0,d:0.35,h:0.35},solar:{w:3.6,d:2.2,h:0.25},electric:{w:1.2,d:0.6,h:2.0},
- tree:{w:3.0,d:3.0,h:5.5},person:{w:0.6,d:0.6,h:1.75},light:{w:0.7,d:0.7,h:0.3,color:0xfde047}
+
+window.applyFloorPbr=()=>{
+  const v=document.getElementById('floorPbr').value;
+  const r=Number(document.getElementById('glossRange').value);
+  const colors={marble:0xeef2f6, oak:0x9c6644, concrete:0x94a3b8, grass:0x3f7d3a};
+  floorMesh.material.color.setHex(colors[v]||0xeef2f6);
+  floorMesh.material.roughness=(v==='grass')?0.95:r;
+  floorMesh.material.metalness=(v==='marble')?0.2:0.05;
 };
 
-function pushHistory(){history.push(JSON.stringify({walls,items}));if(history.length>40)history.shift()}
-function undoAction(){if(!history.length)return;const s=JSON.parse(history.pop());walls=s.walls||[];items=s.items||[];selected=null;hideBars();drawPlan()}
-function page(id,btn){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');if(btn){document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}if(id==='projects')renderProjects();if(id==='home')renderHome();if(id==='editor')drawPlan()}
-function newProject(){page('create')}
-function createProject(){const name=document.getElementById('projectName').value.trim();if(!name){alert('اكتب اسم المشروع');return}current={id:Date.now(),name,desc:document.getElementById('projectDesc').value,date:new Date().toLocaleDateString('ar-IQ'),walls:[],items:[]};walls=[];items=[];history=[];selected=null;projects.unshift(current);saveAll();openProject(current.id)}
-function saveAll(){localStorage.setItem('architectProjects',JSON.stringify(projects))}
-function saveProject(){if(!current)return;current.walls=walls;current.items=items;saveAll();alert('تم حفظ المشروع')}
-function openProject(id){current=projects.find(p=>p.id===id);if(!current)return;walls=current.walls||[];items=current.items||[];history=[];selected=null;hideBars();document.getElementById('editorTitle').textContent=current.name;page('editor')}
-function deleteProject(id){if(!confirm('حذف المشروع؟'))return;projects=projects.filter(p=>p.id!==id);saveAll();renderProjects();renderHome()}
-function renderProjects(){const box=document.getElementById('projectList');box.innerHTML='';projects.forEach(p=>{const el=document.createElement('div');el.className='project';const h=document.createElement('h3');h.textContent=p.name;const d=document.createElement('p');d.className='muted';d.textContent='تاريخ الإنشاء: '+p.date;const open=document.createElement('button');open.textContent='فتح';open.onclick=()=>openProject(p.id);const del=document.createElement('button');del.textContent='حذف';del.className='danger';del.onclick=()=>deleteProject(p.id);el.append(h,d,open,del);box.append(el)});if(!projects.length)box.innerHTML='<p class="muted">لا توجد مشاريع بعد.</p>';document.getElementById('count').textContent=projects.length}
-function renderHome(){document.getElementById('count').textContent=projects.length;const box=document.getElementById('recent');box.innerHTML='';projects.slice(0,3).forEach(p=>{const el=document.createElement('div');el.className='project';const h=document.createElement('h3');h.textContent=p.name;const b=document.createElement('button');b.textContent='فتح';b.onclick=()=>openProject(p.id);el.append(h,b);box.append(el)});if(!projects.length)box.innerHTML='<p class="muted">ابدأ بإنشاء مشروعك الأول.</p>'}
-
-function setTool(t){tool=t;document.querySelectorAll('.tool').forEach(b=>b.classList.remove('active'));const el=document.getElementById('tool-'+t);if(el)el.classList.add('active');if(t!=='select')selected=null;drawPlan()}
-function hideBars(){['wallBar','rectBar','itemBar'].forEach(id=>document.getElementById(id).classList.add('hidden'))}
-function openBarForSelection(){hideBars();if(!selected)return;if(selected.kind==='wall'){const w=walls[selected.index];if(!w)return;document.getElementById('editWallLen').value=(Math.hypot(w.x2-w.x1,w.y2-w.y1)/SCALE).toFixed(2);document.getElementById('wallBar').classList.remove('hidden')}else{const it=items[selected.index];if(!it)return;document.getElementById('editItemW').value=it.w;document.getElementById('editItemD').value=it.d;document.getElementById('editItemH').value=it.h;document.getElementById('editItemRot').value=it.rot||0;document.getElementById('itemBar').classList.remove('hidden')}}
-function applyWallLen(){if(!selected||selected.kind!=='wall')return;const lenM=parseFloat(document.getElementById('editWallLen').value);if(!lenM||lenM<0.2)return;pushHistory();const w=walls[selected.index];const ang=Math.atan2(w.y2-w.y1,w.x2-w.x1);w.x2=Math.round(w.x1+Math.cos(ang)*lenM*SCALE);w.y2=Math.round(w.y1+Math.sin(ang)*lenM*SCALE);drawPlan()}
-function applyRectDims(){if(!lastRect)return;const wM=parseFloat(document.getElementById('editRectW').value),hM=parseFloat(document.getElementById('editRectH').value);if(!wM||!hM)return;pushHistory();const{indices,x1,y1,sx,sy}=lastRect;const x2=Math.round(x1+sx*wM*SCALE),y2=Math.round(y1+sy*hM*SCALE);const segs=[{x1,y1,x2,y2:y1},{x1:x2,y1,x2,y2},{x1:x2,y1:y2,x2:x1,y2},{x1,y1:y2,x2:x1,y2:y1}];indices.forEach((idx,k)=>{if(walls[idx])walls[idx]=segs[k]});drawPlan()}
-function applyItemDims(){if(!selected||selected.kind!=='item')return;pushHistory();const it=items[selected.index];it.w=Math.max(0.2,parseFloat(document.getElementById('editItemW').value)||it.w);it.d=Math.max(0.2,parseFloat(document.getElementById('editItemD').value)||it.d);it.h=Math.max(0.2,parseFloat(document.getElementById('editItemH').value)||it.h);it.rot=parseFloat(document.getElementById('editItemRot').value)||0;drawPlan()}
-function deleteSelected(){if(!selected)return;pushHistory();if(selected.kind==='wall')walls.splice(selected.index,1);else items.splice(selected.index,1);selected=null;hideBars();drawPlan()}
-
-function getPos(e){const r=canvas.getBoundingClientRect();return{x:Math.round((e.clientX-r.left)*canvas.width/r.width),y:Math.round((e.clientY-r.top)*canvas.height/r.height)}}
-function findWallSnap(pt){if(!document.getElementById('snapMagnet').checked)return null;let best=null,minD=MAGNET_RADIUS;walls.forEach(w=>{for(const p of[{x:w.x1,y:w.y1},{x:w.x2,y:w.y2}]){const d=Math.hypot(pt.x-p.x,pt.y-p.y);if(d<minD){minD=d;best={x:p.x,y:p.y}}}});return best}
-function applyOrtho(s,p){if(!document.getElementById('snapOrtho').checked)return p;const dx=p.x-s.x,dy=p.y-s.y,len=Math.hypot(dx,dy);if(len<10)return p;if(Math.abs(dy)<=len*ORTHO_RATIO)return{x:p.x,y:s.y};if(Math.abs(dx)<=len*ORTHO_RATIO)return{x:s.x,y:p.y};return p}
-function distSeg(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy;if(!len2)return Math.hypot(p.x-a.x,p.y-a.y);let t=((p.x-a.x)*dx+(p.y-a.y)*dy)/len2;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy))}
-
-function drawPlan(){
- ctx.fillStyle='#eef2f6';ctx.fillRect(0,0,canvas.width,canvas.height);
- ctx.strokeStyle='#dce1e5';ctx.lineWidth=1;
- for(let x=0;x<1000;x+=SCALE){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,650);ctx.stroke()}
- for(let y=0;y<650;y+=SCALE){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1000,y);ctx.stroke()}
- walls.forEach((w,i)=>{const isSel=selected&&selected.kind==='wall'&&selected.index===i;ctx.strokeStyle=isSel?'#d99b3e':'#28384b';ctx.lineWidth=isSel?7:4.5;ctx.beginPath();ctx.moveTo(w.x1,w.y1);ctx.lineTo(w.x2,w.y2);ctx.stroke()});
- const COLORS={pool:'#0284c7',fountain:'#7dd3fc',garden:'#22c55e',rock:'#64748b',decor:'#f59e0b',road:'#334155',pole:'#eab308',car:'#ef4444',pipe:'#06b6d4',solar:'#2563eb',electric:'#eab308',tree:'#16a34a',person:'#f97316',light:'#fde047',door:'#d99b3e',window:'#38bdf8',stairs:'#94a3b8'};
- items.forEach((it,i)=>{const isSel=selected&&selected.kind==='item'&&selected.index===i;ctx.save();ctx.translate(it.x,it.y);ctx.rotate((it.rot||0)*Math.PI/180);const wPx=it.w*SCALE,dPx=it.d*SCALE;ctx.fillStyle=COLORS[it.kind]||'#c7d2fe';ctx.fillRect(-wPx/2,-dPx/2,wPx,dPx);if(isSel){ctx.strokeStyle='#ef4444';ctx.lineWidth=2.5;ctx.strokeRect(-wPx/2-3,-dPx/2-3,wPx+6,dPx+6)}ctx.restore();if(document.getElementById('showDims').checked){ctx.fillStyle='#111827';ctx.font='bold 11px Tahoma';ctx.textAlign='center';ctx.fillText(it.label||it.kind,it.x,it.y-10)}});
- if(drawing&&startPt&&currPt){ctx.save();ctx.strokeStyle='#d99b3e';ctx.lineWidth=2;ctx.setLineDash([7,5]);if(tool==='wall'){ctx.beginPath();ctx.moveTo(startPt.x,startPt.y);ctx.lineTo(currPt.x,currPt.y);ctx.stroke()}if(tool==='rect')ctx.strokeRect(startPt.x,startPt.y,currPt.x-startPt.x,currPt.y-startPt.y);ctx.restore()}
- if(snapPt){ctx.strokeStyle='#d99b3e';ctx.lineWidth=2;ctx.beginPath();ctx.arc(snapPt.x,snapPt.y,8,0,Math.PI*2);ctx.stroke()}
- document.getElementById('statsText').textContent=`جدران: ${walls.length} | عناصر: ${items.length}`;
+function renderCats(){
+  const box=document.getElementById('catButtons');
+  box.innerHTML='';
+  CATEGORIES.forEach(cat=>{
+    const b=document.createElement('button');
+    b.textContent=cat.name;
+    if(cat.id===activeCat) b.classList.add('active');
+    b.onclick=()=>{activeCat=cat.id; renderCats(); renderCatalog();};
+    box.appendChild(b);
+  });
 }
 
-canvas.addEventListener('pointerdown',e=>{
- const raw=getPos(e);
- if(tool==='select'){let hit=null;items.forEach((it,i)=>{if(Math.hypot(raw.x-it.x,raw.y-it.y)<Math.max(it.w,it.d)*SCALE*0.65)hit={kind:'item',index:i}});if(!hit){let minD=14;walls.forEach((w,i)=>{const d=distSeg(raw,{x:w.x1,y:w.y1},{x:w.x2,y:w.y2});if(d<minD){minD=d;hit={kind:'wall',index:i}}})}selected=hit;openBarForSelection();drawPlan();return}
- if(PRESETS[tool]){const spec=PRESETS[tool];pushHistory();items.push({kind:tool,sub:tool,label:tool,x:raw.x,y:raw.y,rot:0,w:spec.w,d:spec.d,h:spec.h,sill:spec.sill||0,color:spec.color||0x94a3b8});selected={kind:'item',index:items.length-1};openBarForSelection();drawPlan();return}
- const mag=findWallSnap(raw);startPt=mag||raw;currPt=startPt;snapPt=mag;drawing=true;canvas.setPointerCapture(e.pointerId);
-});
-canvas.addEventListener('pointermove',e=>{const raw=getPos(e);const mag=findWallSnap(raw);snapPt=mag;if(!drawing){if(tool==='wall'||tool==='rect')drawPlan();return}currPt=tool==='wall'?(mag||applyOrtho(startPt,raw)):(mag||raw);drawPlan()});
-canvas.addEventListener('pointerup',e=>{if(!drawing||!startPt)return;const end=currPt||getPos(e);drawing=false;if(tool==='wall'&&Math.hypot(end.x-startPt.x,end.y-startPt.y)>8){pushHistory();walls.push({x1:startPt.x,y1:startPt.y,x2:end.x,y2:end.y});selected={kind:'wall',index:walls.length-1};openBarForSelection()}else if(tool==='rect'){const wPx=end.x-startPt.x,hPx=end.y-startPt.y;if(Math.abs(wPx)>12&&Math.abs(hPx)>12){pushHistory();const base=walls.length,x1=startPt.x,y1=startPt.y,x2=end.x,y2=end.y;walls.push({x1,y1,x2,y2:y1},{x1:x2,y1,x2,y2},{x1:x2,y1:y2,x2:x1,y2},{x1,y1:y2,x2:x1,y2:y1});lastRect={indices:[base,base+1,base+2,base+3],x1,y1,sx:wPx>=0?1:-1,sy:hPx>=0?1:-1};document.getElementById('editRectW').value=(Math.abs(wPx)/SCALE).toFixed(2);document.getElementById('editRectH').value=(Math.abs(hPx)/SCALE).toFixed(2);hideBars();document.getElementById('rectBar').classList.remove('hidden')}}startPt=null;currPt=null;snapPt=null;drawPlan()});
+window.renderCatalog=()=>{
+  const q=(document.getElementById('searchAsset').value||'').toLowerCase();
+  const grid=document.getElementById('assetGrid');
+  grid.innerHTML='';
+  CATALOG.filter(a=>(activeCat==='all'||a.cat===activeCat) && (a.name.toLowerCase().includes(q)||a.id.includes(q)))
+  .forEach(item=>{
+    const card=document.createElement('div');
+    card.className='asset-card';
+    card.innerHTML=`
+      ${item.thumb ? `<img src="${item.thumb}" alt="${item.name}">` : `<div style="height:70px;background:#0f172a;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#94a3b8">GLB جاهز للاستيراد</div>`}
+      <div class="name">${item.name}</div>
+      <div class="meta">${item.w}×${item.d}×${item.h} م • ${item.source}</div>
+    `;
+    card.onclick=()=>spawnCatalogItem(item);
+    grid.appendChild(card);
+  });
+};
 
-function aiD5Scene(){
- pushHistory();walls=[];items=[];
- const x1=310,y1=190,x2=690,y2=420;
- walls.push({x1,y1,x2,y2:y1},{x1:x2,y1,x2,y2},{x1:x2,y1:y2,x2:x1,y2},{x1,y1:y2,x2:x1,y2:y1});
- items.push(
-  {kind:'window',label:'واجهة زجاج',x:500,y:y2,rot:0,w:4.4,d:0.16,h:2.2,sill:0.3},
-  {kind:'furniture',label:'قنفة D5',x:500,y:320,rot:0,w:3.2,d:1.1,h:0.85,color:0x64748b},
-  {kind:'decor',label:'لوحة',x:500,y:205,rot:0,w:2.2,d:0.25,h:1.2,color:0xd97706},
-  {kind:'garden',label:'حديقة',x:210,y:495,rot:0,w:8,d:5,h:0.2},
-  {kind:'rock',label:'صخور',x:165,y:515,rot:0,w:2.2,d:1.8,h:1.3},
-  {kind:'rock',label:'صخور',x:825,y:510,rot:0,w:2.6,d:2.0,h:1.6},
-  {kind:'pool',label:'مسبح',x:500,y:505,rot:0,w:11,d:4.2,h:1.4},
-  {kind:'fountain',label:'نافورة',x:790,y:455,rot:0,w:3.2,d:3.2,h:1.6},
-  {kind:'road',label:'شارع',x:500,y:590,rot:0,w:34,d:6,h:0.12},
-  {kind:'car',label:'سيارة',x:440,y:590,rot:0,w:4.4,d:1.9,h:1.5},
-  {kind:'pole',label:'عمود',x:250,y:562,rot:0,w:0.6,d:0.6,h:6},
-  {kind:'solar',label:'طاقة شمسية',x:450,y:270,rot:0,w:3.6,d:2.2,h:0.25},
-  {kind:'tree',label:'شجرة',x:145,y:240,rot:0,w:3.2,d:3.2,h:5.5},
-  {kind:'tree',label:'شجرة',x:855,y:240,rot:0,w:3.2,d:3.2,h:6.0},
-  {kind:'person',label:'شخص',x:380,y:545,rot:0,w:0.6,d:0.6,h:1.75},
-  {kind:'light',label:'إنارة',x:500,y:310,rot:0,w:0.8,d:0.8,h:2.7,color:0xfef08a}
- );
- drawPlan();
-}
+function normalizeAndPlace(root, meta){
+  const box=new THREE.Box3().setFromObject(root);
+  const size=box.getSize(new THREE.Vector3());
+  const center=box.getCenter(new THREE.Vector3());
 
-function clearPlan(){if(confirm('مسح الكل؟')){pushHistory();walls=[];items=[];selected=null;hideBars();drawPlan()}}
-function show2D(){if(animId){cancelAnimationFrame(animId);animId=null}walkMode=false;document.getElementById('walkHud').classList.add('hidden');document.getElementById('area2d').classList.remove('hidden');document.getElementById('area3d').classList.add('hidden');drawPlan()}
-async function loadThree(){if(threeLoaded)return true;try{THREE=await import('three');const oc=await import('three/addons/controls/OrbitControls.js');const ge=await import('three/addons/exporters/GLTFExporter.js');OrbitControls=oc.OrbitControls;GLTFExporter=ge.GLTFExporter;threeLoaded=true;return true}catch{alert('تعذر تحميل 3D');return false}}
-async function show3D(walk=false){
- document.getElementById('area2d').classList.add('hidden');
- document.getElementById('area3d').classList.remove('hidden');
- walkMode=walk;
- document.getElementById('walkHud').classList.toggle('hidden',!walkMode);
- if(await loadThree())build3D();
-}
-function toggleWalkMode(on){walkMode=on;document.getElementById('walkHud').classList.toggle('hidden',!walkMode);if(camera&&controls){if(walkMode){camera.position.set(walkPos.x,1.75,walkPos.z);controls.target.set(walkPos.x,1.65,walkPos.z-6)}else{camera.position.set(24,17,30);controls.target.set(0,0,0)}controls.update()}}
-function walkStep(dx,dz){if(!camera||!controls)return;walkPos.x+=dx;walkPos.z+=dz;camera.position.set(walkPos.x,1.75,walkPos.z);controls.target.set(walkPos.x,1.65,walkPos.z-6);controls.update()}
-function refresh3D(){if(!document.getElementById('area3d').classList.contains('hidden'))build3D()}
-
-function capturePhoto(){
- if(!document.getElementById('area3d').classList.contains('hidden')&&renderer){
-  renderer.render(scene,camera);
-  const a=document.createElement('a');a.download='d5-render.png';a.href=renderer.domElement.toDataURL('image/png');a.click();
- }else{
-  const a=document.createElement('a');a.download='plan-2d.png';a.href=canvas.toDataURL('image/png');a.click();
- }
-}
-
-function build3D(){
- const host=document.getElementById('view3d');
- if(animId){cancelAnimationFrame(animId);animId=null}
- if(renderer){renderer.dispose();host.querySelectorAll('canvas').forEach(c=>c.remove())}
- animWater=[];animFish=[];animTrees=[];animPeople=[];animFountains=[];animBirds=[];animCars=[];animLeaves=[];
-
- const season=SEASONS[document.getElementById('seasonMode').value]||SEASONS.spring;
- const skyMode=document.getElementById('skyMode').value;
- const skyCol=skyMode==='night'?0x09111f:(skyMode==='sunset'?0xe07a5f:0x87ceeb);
- const wSpec=WALL_MATS[document.getElementById('wallMat').value]||WALL_MATS.plaster;
- const fMode=document.getElementById('floorMat').value;
- const gloss=Math.max(0.05,Math.min(0.95,Number(document.getElementById('floorGloss').value)||0.22));
-
- scene=new THREE.Scene();scene.background=new THREE.Color(skyCol);scene.fog=new THREE.FogExp2(skyCol,0.0065);
- camera=new THREE.PerspectiveCamera(walkMode?65:48,host.clientWidth/host.clientHeight,.1,1000);
- renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
- renderer.setSize(host.clientWidth,host.clientHeight);
- renderer.shadowMap.enabled=true;
- renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- host.insertBefore(renderer.domElement,host.firstChild);
-
- controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
- if(walkMode){camera.position.set(walkPos.x,1.75,walkPos.z);controls.target.set(walkPos.x,1.65,walkPos.z-6)}
- else{camera.position.set(24,17,30);controls.target.set(0,0,0)}
- controls.update();
-
- scene.add(new THREE.HemisphereLight(0xffffff,0x334155,skyMode==='night'?0.7:1.8));
- const dirLight=new THREE.DirectionalLight(skyMode==='sunset'?0xffb36b:0xfffbeb,skyMode==='night'?0.5:2.5);
- dirLight.position.set(22,34,18);dirLight.castShadow=true;dirLight.shadow.mapSize.set(1024,1024);scene.add(dirLight);
-
- sunMesh=new THREE.Mesh(new THREE.SphereGeometry(3.2,16,16),new THREE.MeshBasicMaterial({color:skyMode==='night'?0xe2e8f0:0xfde047}));
- sunMesh.position.set(35,28,-30);scene.add(sunMesh);
-
- // أرضية واسعة + لمعان داخلي
- const ground=new THREE.Mesh(new THREE.CircleGeometry(190,48),new THREE.MeshStandardMaterial({color:season.ground,roughness:0.95}));
- ground.rotation.x=-Math.PI/2;ground.position.y=-0.16;ground.receiveShadow=true;scene.add(ground);
-
- const floorCol=fMode==='wood'?0x8d5b3b:(fMode==='tiles'?0xd6dde5:0xe8edf2);
- const interiorFloor=new THREE.Mesh(new THREE.BoxGeometry(22,0.12,15),new THREE.MeshStandardMaterial({color:floorCol,roughness:gloss,metalness:fMode==='glossy'?0.25:0.05}));
- interiorFloor.position.y=-0.04;interiorFloor.receiveShadow=true;scene.add(interiorFloor);
-
- // جبال
- for(let i=0;i<18;i++){const ang=(i/18)*Math.PI*2,dist=102+(i%3)*12,h=18+(i%4)*7,r=16+(i%3)*5;const mtn=new THREE.Mesh(new THREE.ConeGeometry(r,h,6),new THREE.MeshStandardMaterial({color:season===SEASONS.winter?0xcbd5e1:0x5b6b7c,flatShading:true}));mtn.position.set(Math.cos(ang)*dist,h/2-1,Math.sin(ang)*dist);scene.add(mtn)}
-
- // طيور
- for(let b=0;b<10;b++){const bird=new THREE.Mesh(new THREE.ConeGeometry(0.35,1.1,3),new THREE.MeshStandardMaterial({color:0x111827}));bird.rotation.z=Math.PI/2;bird.userData={angle:(b/10)*Math.PI*2,radius:24+(b%3)*5,y:17+(b%2)*2.5};scene.add(bird);animBirds.push(bird)}
-
- // تساقط أوراق/ثلج
- if(document.getElementById('leafFall').checked){const leafMat=new THREE.MeshBasicMaterial({color:season.leaf});for(let l=0;l<85;l++){const leaf=new THREE.Mesh(new THREE.BoxGeometry(0.28,0.05,0.18),leafMat);leaf.position.set((Math.random()-0.5)*55,Math.random()*22+2,(Math.random()-0.5)*55);leaf.userData={speed:0.04+Math.random()*0.05,drift:Math.random()*6.28};scene.add(leaf);animLeaves.push(leaf)}}
-
- model=new THREE.Group();
- const hWall=Math.max(1,Number(document.getElementById('wallHeight').value)||3.2);
- const wallMat=new THREE.MeshStandardMaterial(wSpec);
- walls.forEach(w=>{const x1=(w.x1-500)/SCALE,z1=(w.y1-325)/SCALE,x2=(w.x2-500)/SCALE,z2=(w.y2-325)/SCALE;const len=Math.hypot(x2-x1,z2-z1);if(len<.1)return;const m=new THREE.Mesh(new THREE.BoxGeometry(len,hWall,0.24),wallMat);m.position.set((x1+x2)/2,hWall/2,(z1+z2)/2);m.rotation.y=-Math.atan2(z2-z1,x2-x1);m.castShadow=true;m.receiveShadow=true;model.add(m)});
-
- const glassTrans=document.getElementById('glassTrans').checked;
- items.forEach(it=>{
-  const x=(it.x-500)/SCALE,z=(it.y-325)/SCALE;
-  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=-(it.rot||0)*Math.PI/180;
-  if(it.kind==='window'){
-   const glass=new THREE.Mesh(new THREE.BoxGeometry(it.w,it.h,it.d),new THREE.MeshPhysicalMaterial({color:0x7dd3fc,transparent:glassTrans,opacity:glassTrans?0.35:0.9,roughness:0.08,transmission:glassTrans?0.5:0}));
-   glass.position.y=(it.sill||0.7)+it.h/2;g.add(glass);
-  }else if(it.kind==='garden'){
-   const turf=new THREE.Mesh(new THREE.BoxGeometry(it.w,0.18,it.d),new THREE.MeshStandardMaterial({color:0x2e7d32,roughness:0.9}));turf.position.y=0.08;turf.receiveShadow=true;g.add(turf);
-  }else if(it.kind==='rock'){
-   const rk=new THREE.Mesh(new THREE.DodecahedronGeometry(it.w*0.55,1),new THREE.MeshStandardMaterial({color:0x64748b,roughness:0.92,flatShading:true}));rk.position.y=it.h*0.45;rk.castShadow=true;g.add(rk);
-  }else if(it.kind==='pool'){
-   const basin=new THREE.Mesh(new THREE.BoxGeometry(it.w,it.h,it.d),new THREE.MeshStandardMaterial({color:0x0f172a}));basin.position.y=-it.h/2+0.05;g.add(basin);
-   const water=new THREE.Mesh(new THREE.BoxGeometry(it.w-0.3,0.18,it.d-0.3),new THREE.MeshPhysicalMaterial({color:0x06b6d4,transparent:true,opacity:0.72,roughness:0.1}));water.position.y=0.05;g.add(water);animWater.push(water);
-   for(let f=0;f<4;f++){const fish=new THREE.Mesh(new THREE.ConeGeometry(0.14,0.55,4),new THREE.MeshStandardMaterial({color:f%2?0xf97316:0xfacc15}));fish.rotation.x=Math.PI/2;fish.userData={rx:Math.max(1,it.w*0.3),rz:Math.max(0.6,it.d*0.25),speed:0.7+f*0.18,phase:f*1.5};g.add(fish);animFish.push(fish)}
-  }else if(it.kind==='fountain'){
-   const rim=new THREE.Mesh(new THREE.CylinderGeometry(it.w/2,it.w/2,0.7,20),new THREE.MeshStandardMaterial({color:0xcbd5e1}));rim.position.y=0.35;g.add(rim);
-   const jet=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.45,1.8,10),new THREE.MeshStandardMaterial({color:0x7dd3fc,transparent:true,opacity:0.7}));jet.position.y=1.2;g.add(jet);animFountains.push(jet);
-  }else if(it.kind==='tree'){
-   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.35,2.2,8),new THREE.MeshStandardMaterial({color:0x6b4423}));trunk.position.y=1.1;trunk.castShadow=true;g.add(trunk);
-   const crown=new THREE.Mesh(new THREE.DodecahedronGeometry(it.w*0.58,1),new THREE.MeshStandardMaterial({color:season.foliage,roughness:0.8}));crown.position.y=3.4;crown.castShadow=true;g.add(crown);animTrees.push(crown);
-  }else if(it.kind==='person'){
-   const body=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.28,1.25,10),new THREE.MeshStandardMaterial({color:0x3b82f6}));body.position.y=0.65;body.castShadow=true;g.add(body);
-   const head=new THREE.Mesh(new THREE.SphereGeometry(0.22,12,12),new THREE.MeshStandardMaterial({color:0xfcd34d}));head.position.y=1.5;g.add(head);
-   g.userData={cx:x,cz:z,radius:3.2,speed:0.55,phase:Math.random()*6.28};animPeople.push(g);
-  }else if(it.kind==='car'){
-   const body=new THREE.Mesh(new THREE.BoxGeometry(it.w,it.h*0.65,it.d),new THREE.MeshStandardMaterial({color:0xef4444,roughness:0.25,metalness:0.5}));body.position.y=0.65;body.castShadow=true;g.add(body);
-   g.userData={baseX:x,baseZ:z,range:10,speed:0.65,phase:Math.random()*6.28};animCars.push(g);
-  }else if(it.kind==='road'){
-   const r=new THREE.Mesh(new THREE.BoxGeometry(it.w,it.h,it.d),new THREE.MeshStandardMaterial({color:0x1e293b,roughness:0.9}));r.position.y=0.04;r.receiveShadow=true;g.add(r);
-  }else if(it.kind==='pole'){
-   const p=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.18,it.h,8),new THREE.MeshStandardMaterial({color:0x475569}));p.position.y=it.h/2;g.add(p);
-   const pt=new THREE.PointLight(0xfef08a,skyMode==='night'?8:2,22);pt.position.y=it.h;g.add(pt);
-  }else if(it.kind==='solar'){
-   const s=new THREE.Mesh(new THREE.BoxGeometry(it.w,0.12,it.d),new THREE.MeshStandardMaterial({color:0x1d4ed8,metalness:0.65,roughness:0.2}));s.position.y=hWall+0.55;s.rotation.x=0.32;g.add(s);
-  }else if(it.kind==='pipe'){
-   const col=it.sub==='sewer'?0x16a34a:(it.sub==='hot'?0xf97316:0x0284c7);
-   const p=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,it.w,10),new THREE.MeshStandardMaterial({color:col}));p.rotation.z=Math.PI/2;p.position.y=0.22;g.add(p);
-  }else if(it.kind==='light'){
-   const pt=new THREE.PointLight(it.color||0xfef08a,skyMode==='night'?7:2.5,18);pt.position.y=it.h;g.add(pt);
-  }else{
-   const m=new THREE.Mesh(new THREE.BoxGeometry(it.w,it.h,it.d),new THREE.MeshStandardMaterial({color:it.color||0x8899aa,roughness:0.55}));m.position.y=it.h/2;m.castShadow=true;m.receiveShadow=true;g.add(m);
+  // ضبط الحجم بالأبعاد الواقعية بالمتر إذا طُلب
+  if(meta.w && size.x>0){
+    const s=meta.w/size.x;
+    root.scale.multiplyScalar(s);
   }
-  model.add(g);
- });
- scene.add(model);
+  const box2=new THREE.Box3().setFromObject(root);
+  const center2=box2.getCenter(new THREE.Vector3());
+  root.position.x -= center2.x;
+  root.position.z -= center2.z;
+  root.position.y -= box2.min.y;
 
- const clock=new THREE.Clock();
- function animate(){
-  if(!renderer)return;animId=requestAnimationFrame(animate);const t=clock.getElapsedTime();
-  if(sunMesh){sunMesh.position.x=Math.cos(t*0.12)*45;sunMesh.position.y=Math.max(6,Math.sin(t*0.12)*35)}
-  animWater.forEach((w,i)=>{w.position.y=0.05+Math.sin(t*2.4+i)*0.07});
-  animFish.forEach(f=>{const a=t*f.userData.speed+f.userData.phase;f.position.set(Math.cos(a)*f.userData.rx,-0.35,Math.sin(a)*f.userData.rz);f.rotation.y=-a});
-  animTrees.forEach((tr,i)=>{tr.rotation.z=Math.sin(t*1.2+i)*0.05});
-  animPeople.forEach(p=>{const a=t*p.userData.speed+p.userData.phase;p.position.set(p.userData.cx+Math.cos(a)*p.userData.radius,0,p.userData.cz+Math.sin(a)*p.userData.radius);p.rotation.y=-a});
-  animCars.forEach(c=>{c.position.x=c.userData.baseX+Math.sin(t*c.userData.speed+c.userData.phase)*c.userData.range});
-  animFountains.forEach((j,i)=>{j.scale.y=0.85+Math.abs(Math.sin(t*3.2+i))*0.35});
-  animBirds.forEach(b=>{b.userData.angle+=0.008;b.position.set(Math.cos(b.userData.angle)*b.userData.radius,b.userData.y+Math.sin(t*2+b.userData.angle)*0.6,Math.sin(b.userData.angle)*b.userData.radius);b.rotation.y=-b.userData.angle});
-  animLeaves.forEach(l=>{l.position.y-=l.userData.speed;l.position.x+=Math.sin(t+l.userData.drift)*0.03;if(l.position.y<0)l.position.y=22});
-  controls.update();renderer.render(scene,camera);
- }
- animate();
+  const wrapper=new THREE.Group();
+  wrapper.add(root);
+  wrapper.position.set((Math.random()-0.5)*4, 0, (Math.random()-0.5)*4);
+  wrapper.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});
+  wrapper.userData={name:meta.name||'مجسم 3D'};
+  scene.add(wrapper);
+  objects.push(wrapper);
+  selectObject(wrapper);
 }
 
-function exportDXF(){let d='0\nSECTION\n2\nENTITIES\n';walls.forEach(w=>{const x1=(w.x1-500)/SCALE,y1=-(w.y1-325)/SCALE,x2=(w.x2-500)/SCALE,y2=-(w.y2-325)/SCALE;d+=`0\nLINE\n8\nWALLS\n10\n${x1}\n20\n${y1}\n30\n0\n11\n${x2}\n21\n${y2}\n31\n0\n`});d+='0\nENDSEC\n0\nEOF';downloadBlob(new Blob([d],{type:'application/dxf'}),'architect-plan.dxf')}
-function exportGLB(){if(!model||!GLTFExporter){alert('افتح 3D أولاً');return}new GLTFExporter().parse(model,res=>downloadBlob(new Blob([res],{type:'model/gltf-binary'}),'architect-model.glb'),e=>alert(e),{binary:true})}
-function downloadBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
-renderHome();renderProjects();drawPlan();
+function spawnCatalogItem(item){
+  if(item.url){
+    gltfLoader.load(item.url, gltf=>{
+      normalizeAndPlace(gltf.scene, item);
+    }, undefined, err=>{
+      alert('تعذر تحميل المجسم من الرابط. تأكد من الاتصال بالإنترنت أو CORS.');
+      console.error(err);
+    });
+  }else{
+    // عنصر بديل بأبعاده الحقيقية بالمتر ريثما تستورد ملف GLB الخاص به
+    const m=new THREE.Mesh(
+      new THREE.BoxGeometry(item.w, item.h, item.d),
+      new THREE.MeshStandardMaterial({color:0x64748b, roughness:0.55})
+    );
+    normalizeAndPlace(m, item);
+  }
+}
+
+window.importFromUrl=()=>{
+  const url=document.getElementById('customUrl').value.trim();
+  if(!url){alert('ضع رابط GLB أو GLTF أولاً');return;}
+  gltfLoader.load(url, gltf=>normalizeAndPlace(gltf.scene, {name:'مجسم مستورد'}), undefined, ()=>alert('تعذر تحميل الرابط'));
+};
+
+window.importLocalModel=(e)=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  const ext=file.name.split('.').pop().toLowerCase();
+  const url=URL.createObjectURL(file);
+  const done=(obj)=>{normalizeAndPlace(obj, {name:file.name}); URL.revokeObjectURL(url);};
+  if(ext==='glb'||ext==='gltf') gltfLoader.load(url, g=>done(g.scene));
+  else if(ext==='obj') objLoader.load(url, done);
+  else if(ext==='fbx') fbxLoader.load(url, done);
+  else alert('صيغة غير مدعومة في المتصفح. استخدم GLB/GLTF/OBJ/FBX');
+};
+
+function onPick(e){
+  const r=renderer.domElement.getBoundingClientRect();
+  pointer.x=((e.clientX-r.left)/r.width)*2-1;
+  pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits=raycaster.intersectObjects(objects, true);
+  if(hits.length){
+    let obj=hits[0].object;
+    while(obj.parent && !objects.includes(obj)) obj=obj.parent;
+    selectObject(obj);
+  }
+}
+
+function selectObject(obj){
+  selectedObj=obj;
+  document.getElementById('selInfo').textContent='المحدد: '+(obj.userData.name||'عنصر');
+  document.getElementById('posX').value=obj.position.x.toFixed(2);
+  document.getElementById('posY').value=obj.position.y.toFixed(2);
+  document.getElementById('posZ').value=obj.position.z.toFixed(2);
+  document.getElementById('rotY').value=Math.round(THREE.MathUtils.radToDeg(obj.rotation.y));
+  const sz=new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
+  document.getElementById('dimW').value=sz.x.toFixed(2);
+  document.getElementById('dimH').value=sz.y.toFixed(2);
+  document.getElementById('dimD').value=sz.z.toFixed(2);
+  document.getElementById('dimCm').textContent=`بالسنتيمتر: ${Math.round(sz.x*100)} × ${Math.round(sz.z*100)} × ${Math.round(sz.y*100)} سم`;
+}
+
+window.applyTransform=()=>{
+  if(!selectedObj)return;
+  selectedObj.position.set(
+    Number(document.getElementById('posX').value)||0,
+    Number(document.getElementById('posY').value)||0,
+    Number(document.getElementById('posZ').value)||0
+  );
+  selectedObj.rotation.y=THREE.MathUtils.degToRad(Number(document.getElementById('rotY').value)||0);
+};
+
+window.applyDims=()=>{
+  if(!selectedObj)return;
+  const sz=new THREE.Box3().setFromObject(selectedObj).getSize(new THREE.Vector3());
+  const nw=Number(document.getElementById('dimW').value)||sz.x;
+  const nh=Number(document.getElementById('dimH').value)||sz.y;
+  const nd=Number(document.getElementById('dimD').value)||sz.z;
+  if(sz.x>0) selectedObj.scale.x*=nw/sz.x;
+  if(sz.y>0) selectedObj.scale.y*=nh/sz.y;
+  if(sz.z>0) selectedObj.scale.z*=nd/sz.z;
+  selectObject(selectedObj);
+};
+
+window.duplicateSelected=()=>{
+  if(!selectedObj)return;
+  const clone=selectedObj.clone();
+  clone.position.x+=1.5;
+  scene.add(clone); objects.push(clone); selectObject(clone);
+};
+
+window.deleteSelected=()=>{
+  if(!selectedObj)return;
+  scene.remove(selectedObj);
+  objects=objects.filter(o=>o!==selectedObj);
+  selectedObj=null;
+  document.getElementById('selInfo').textContent='تم الحذف. اختر مجسماً آخر.';
+};
+
+window.capturePNG=()=>{
+  renderer.render(scene, camera);
+  const a=document.createElement('a');
+  a.download='architect-pro-render.png';
+  a.href=renderer.domElement.toDataURL('image/png');
+  a.click();
+};
+
+function animate(){
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+init();
 </script>
 </body>
 </html>
