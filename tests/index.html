@@ -138,8 +138,10 @@
   </main>
 
   <script type="module">
-    import { runCoreTests } from "./core.test.js";
+    import * as CoreTests from "./core.test.js";
 
+    
+    console.log("CoreTests exports:", Object.keys(CoreTests));
     const button = document.getElementById("runButton");
     const status = document.getElementById("status");
     const resultsContainer = document.getElementById("results");
