@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Architect Studio - Tests</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #15191f;
+      color: #fff;
+      padding: 25px;
+    }
+
+    h1 { color: #55d6a5; }
+
+    pre {
+      background: #252b34;
+      padding: 18px;
+      border-radius: 10px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>AI Architect Studio</h1>
+  <h2>Core System Tests</h2>
+  <pre id="results">Running tests...</pre>
+
+  <script type="module">
+    import { runCoreTests } from "./core.test.js";
+
+    const output = document.getElementById("results");
+    const originalLog = console.log;
+
+    console.log = (...args) => {
+      originalLog(...args);
+      output.textContent += args.join(" ") + "\n";
+    };
+
+    try {
+      runCoreTests();
+      output.textContent += "\nSUCCESS: Tests completed.";
+    } catch (error) {
+      output.textContent += "\nERROR: " + error.message;
+      console.error(error);
+    }
+  </script>
+</body>
+</html>
