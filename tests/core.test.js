@@ -28,10 +28,15 @@ function assert(condition, message = "Test failed") {
 }
 
 function assertEqual(actual, expected, message = "Values are not equal") {
-  assert(
-    JSON.stringify(actual) === JSON.stringify(expected),
-    `${message}\nExpected: ${JSON.stringify(expected)}\nActual: ${JSON.stringify(actual)}`
-  );
+  const actualText = JSON.stringify(actual);
+  const expectedText = JSON.stringify(expected);
+
+  const errorMessage =
+    message +
+    "\nExpected: " + expectedText +
+    "\nActual: " + actualText;
+
+  assert(actualText === expectedText, errorMessage);
 }
 
 // 1. Create project
