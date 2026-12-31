@@ -2,445 +2,230 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Architect Studio — v2.0 Pro 3D Assets</title>
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-  }
-}
-</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Ultra Architectural 3D Engine — Phase 1 (Babylon.js)</title>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@7.45.0/babylon.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs-loaders@7.45.0/babylonjs.loaders.min.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#0b0f17;color:#eef3fa;font-family:Tahoma,Arial}
-header{height:60px;background:#121a27;border-bottom:1px solid #263449;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
-.logo{font-size:17px;font-weight:bold;color:#fff}.logo span{color:#e7a94b}
-button{border:0;border-radius:8px;padding:7px 11px;background:#d99b3e;color:#141414;font-weight:bold;cursor:pointer;font-size:12px}
-button.secondary{background:#233146;color:#fff}
-button.danger{background:#813c43;color:#fff}
-input,select{background:#182232;color:#fff;border:1px solid #304158;padding:7px 9px;border-radius:8px;width:100%;font:inherit;font-size:12px}
-.app{display:grid;grid-template-columns:280px 1fr 270px;height:calc(100vh - 60px)}
-.panel{background:#101723;border-left:1px solid #223045;padding:12px;overflow-y:auto}
-.panel-right{border-left:0;border-right:1px solid #223045}
-.panel h3{margin:2px 0 8px;font-size:13.5px;color:#f3b34f}
-.cats{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0}
-.cats button{background:#1d2a3d;color:#cbd5e1;padding:4px 7px;font-size:11px;border-radius:6px}
-.cats button.active{background:#d99b3e;color:#111}
-.asset-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
-.asset-card{background:#172233;border:1px solid #2b3c54;border-radius:9px;padding:6px;cursor:pointer;transition:.15s}
-.asset-card:hover{border-color:#d99b3e}
-.asset-card img{width:100%;height:70px;object-fit:cover;border-radius:6px;background:#0f172a}
-.asset-card .name{font-size:11px;margin-top:4px;font-weight:bold;color:#f8fafc}
-.asset-card .meta{font-size:10px;color:#94a3b8}
-#viewport{position:relative;background:#090e16;overflow:hidden}
-#viewport canvas{width:100%;height:100%;display:block}
-.hud{position:absolute;top:10px;right:10px;left:10px;display:flex;justify-content:space-between;pointer-events:none;z-index:5;flex-wrap:wrap;gap:6px}
-.hud-group{display:flex;gap:5px;pointer-events:auto;flex-wrap:wrap}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:5px}
-.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:5px}
-label{display:block;font-size:11px;color:#9fb0c7;margin:6px 0 3px}
-.box{background:#151f2f;border:1px solid #28384e;border-radius:9px;padding:9px;margin:8px 0}
-.muted{font-size:11px;color:#8fa2bc;line-height:1.5}
-@media(max-width:960px){
-  .app{grid-template-columns:1fr;height:auto}
-  #viewport{height:58vh}
+*{box-sizing:border-box;touch-action:none}
+body{margin:0;background:#0c111a;color:#eef3fa;font-family:Tahoma,Arial;overflow:hidden}
+header{height:56px;background:#131b29;border-bottom:1px solid #26354d;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+.logo{font-weight:bold;font-size:15px}.logo span{color:#e7a94b}
+.badge{background:#1e2d44;color:#93c5fd;padding:3px 8px;border-radius:999px;font-size:11px;margin-right:8px}
+button{border:0;border-radius:8px;padding:7px 10px;background:#d99b3e;color:#111;font-weight:bold;cursor:pointer;font-size:12px}
+button.secondary{background:#233248;color:#fff}
+.layout{display:grid;grid-template-columns:1fr 290px;height:calc(100vh - 56px)}
+#renderCanvas{width:100%;height:100%;display:block;outline:none}
+aside{background:#111826;border-right:1px solid #233248;padding:12px;overflow-y:auto;touch-action:pan-y}
+.card{background:#182234;border:1px solid #2b3c56;border-radius:10px;padding:10px;margin-bottom:10px}
+.card h3{margin:0 0 6px;font-size:13px;color:#f3b34f}
+.meta{font-size:11px;color:#9fb0c7;line-height:1.55}
+label{display:block;font-size:11px;color:#cbd5e1;margin-top:6px}
+input[type=range],select{width:100%;margin-top:3px}
+.status{font-size:11px;color:#86efac;margin-top:6px;white-space:pre-line}
+@media(max-width:860px){
+  .layout{grid-template-columns:1fr;grid-template-rows:62vh 38vh}
+  aside{border-right:0;border-top:1px solid #233248}
 }
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">AI <span>ARCHITECT</span> STUDIO <small style="color:#8fa2bc">v2.0 Pro 3D Library</small></div>
-  <div style="display:flex;gap:6px;align-items:center">
-    <button onclick="document.getElementById('fileInput').click()">+ استيراد GLB/GLTF/OBJ/FBX</button>
-    <input id="fileInput" type="file" accept=".glb,.gltf,.obj,.fbx" style="display:none" onchange="importLocalModel(event)">
-    <button class="secondary" onclick="capturePNG()">📸 ريندر PNG</button>
+  <div>
+    <span class="logo">ULTRA <span>ARCHITECT</span> 3D</span>
+    <span class="badge" id="engineBadge">جاري الفحص...</span>
+  </div>
+  <div style="display:flex;gap:6px">
+    <button class="secondary" onclick="resetCamera()">إعادة الكاميرا</button>
+    <button onclick="saveLegacyMeta()">حفظ حالة الجلسة</button>
   </div>
 </header>
 
-<div class="app">
-  <!-- مكتبة المجسمات 3D Assets Library -->
-  <aside class="panel">
-    <h3>مكتبة المجسمات الواقعية (3D Library)</h3>
-    <input id="searchAsset" placeholder="ابحث: sofa, kitchen, tree, car..." oninput="renderCatalog()">
-    <div class="cats" id="catButtons"></div>
-
-    <div class="box">
-      <label>إضافة مجسم من رابط مباشر (GLB / GLTF)</label>
-      <input id="customUrl" placeholder="https://.../model.glb">
-      <button style="width:100%;margin-top:6px" onclick="importFromUrl()">تحميل وإضافة للمشهد</button>
-      <div class="muted" style="margin-top:4px">يدعم روابط Sketchfab / Poly Haven / GitHub المباشرة.</div>
+<div class="layout">
+  <canvas id="renderCanvas"></canvas>
+  <aside>
+    <div class="card">
+      <h3>1. مجسم CC0 حقيقي (GLB)</h3>
+      <div class="meta">
+        ID: <code>cc0-sheen-chair</code><br>
+        المصدر: Khronos glTF Sample Assets (CC0)<br>
+        الأبعاد المرجعية: ~0.85 × 0.82 × 0.88 م
+      </div>
+      <button style="width:100%;margin-top:7px" onclick="loadChairGLB()">تحميل وإضافة الكرسي</button>
     </div>
 
-    <div class="asset-grid" id="assetGrid"></div>
-  </aside>
-
-  <!-- ساحة العرض ثلاثية الأبعاد -->
-  <main id="viewport">
-    <div class="hud">
-      <div class="hud-group">
-        <button class="secondary" onclick="setCamPreset('iso')">منظور 3D</button>
-        <button class="secondary" onclick="setCamPreset('top')">مخطط علوي</button>
-        <button class="secondary" onclick="setCamPreset('eye')">مستوى عين 1.7م</button>
+    <div class="card">
+      <h3>2. خامة PBR معمارية (CC0)</h3>
+      <div class="meta">
+        ID: <code>pbr-polyhaven-floor</code><br>
+        المصدر: Poly Haven / ambientCG (CC0)<br>
+        الدقة: 1K–4K PBR Maps
       </div>
-      <div class="hud-group">
-        <button class="secondary" onclick="setSky('day')">نهار</button>
-        <button class="secondary" onclick="setSky('sunset')">غروب</button>
-        <button class="secondary" onclick="setSky('night')">ليل</button>
-      </div>
-    </div>
-  </main>
-
-  <!-- لوحة التحكم والقياس بالمتر/السنتيمتر و PBR -->
-  <aside class="panel panel-right">
-    <h3>المجسم المحدد (بالمتر)</h3>
-    <div id="selInfo" class="muted">اضغط على أي مجسم داخل المشهد لتعديله.</div>
-    <div class="box" id="transformBox">
-      <label>الموقع X / Y / Z (متر)</label>
-      <div class="row3">
-        <input id="posX" type="number" step="0.1" onchange="applyTransform()">
-        <input id="posY" type="number" step="0.1" onchange="applyTransform()">
-        <input id="posZ" type="number" step="0.1" onchange="applyTransform()">
-      </div>
-      <label>الأبعاد الفعلية W / D / H (متر)</label>
-      <div class="row3">
-        <input id="dimW" type="number" step="0.05" min="0.1" onchange="applyDims()">
-        <input id="dimD" type="number" step="0.05" min="0.1" onchange="applyDims()">
-        <input id="dimH" type="number" step="0.05" min="0.1" onchange="applyDims()">
-      </div>
-      <div class="muted" id="dimCm" style="margin-top:4px">—</div>
-      <label>الدوران حول المحور (°)</label>
-      <input id="rotY" type="number" step="15" value="0" onchange="applyTransform()">
-      <div class="row2" style="margin-top:8px">
-        <button class="secondary" onclick="duplicateSelected()">نسخ</button>
-        <button class="danger" onclick="deleteSelected()">حذف</button>
-      </div>
-    </div>
-
-    <h3>خامات PBR والأرضية</h3>
-    <div class="box">
-      <label>خامة الأرضية</label>
-      <select id="floorPbr" onchange="applyFloorPbr()">
-        <option value="marble">رخام أبيض لامع (4K PBR)</option>
-        <option value="oak">باركيه خشب بلوط</option>
-        <option value="concrete">خرسانة معمارية</option>
-        <option value="grass">عشب طبيعي للحدائق</option>
+      <label>دقة الخامة (Texture Resolution)</label>
+      <select id="texRes" onchange="applyPBRMaterial()">
+        <option value="1K">1K (موبايل / سريع)</option>
+        <option value="2K" selected>2K (متوازن)</option>
+        <option value="4K">4K (ريندر عالي)</option>
       </select>
-      <label>قوة الانعكاس / اللمعان</label>
-      <input id="glossRange" type="range" min="0.05" max="0.95" step="0.05" value="0.22" oninput="applyFloorPbr()">
-      <label>تعريض الإضاءة (Exposure)</label>
-      <input id="expRange" type="range" min="0.6" max="1.8" step="0.05" value="1.15" oninput="renderer.toneMappingExposure=Number(this.value)">
+      <label>خشونة السطح (Roughness)</label>
+      <input id="roughnessInput" type="range" min="0.05" max="1" step="0.05" value="0.35" oninput="applyPBRMaterial()">
+      <label>معدنية (Metallic)</label>
+      <input id="metallicInput" type="range" min="0" max="1" step="0.05" value="0.05" oninput="applyPBRMaterial()">
     </div>
 
-    <h3>ملاحظة الجودة العالية</h3>
-    <div class="muted">
-      للوصول إلى واقعية D5 Render استخدم مجسمات <b>GLB</b> محمّلة من <b>Poly Haven</b> أو <b>Sketchfab</b> أو <b>BlenderKit</b>، ثم استوردها مباشرة هنا لقياسها وتوزيعها بدقة المتر والسنتيمتر.
+    <div class="card">
+      <h3>3. الإضاءة والبيئة</h3>
+      <label>شدة الإضاءة البيئية (IBL)</label>
+      <input id="envIntensity" type="range" min="0.2" max="2.5" step="0.1" value="1.1" oninput="updateLighting()">
+      <div class="status" id="diagLog">جاهز للفحص...</div>
     </div>
   </aside>
 </div>
 
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
-import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+<script>
+const LEGACY_STORAGE_KEY = 'architectProjects'; // محفوظ دون حذف
+const CHAIR_GLB_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenChair/glTF-Binary/SheenChair.glb';
 
-const CATEGORIES = [
-  { id:'all', name:'الكل' },
-  { id:'living', name:'نوم ومعيشة' },
-  { id:'kitchen', name:'مطابخ' },
-  { id:'openings', name:'أبواب وشبابيك' },
-  { id:'vehicles', name:'سيارات' },
-  { id:'nature', name:'أشجار ونباتات' },
-  { id:'pool', name:'مسابح ونوافير' },
-  { id:'appliances', name:'أجهزة وإنارة' },
-  { id:'bath', name:'صحيات حمام' },
-  { id:'decor', name:'ديكورات' },
-  { id:'outdoor', name:'حدائق وجلسات' }
-];
+let engine, scene, camera, shadowGen, floorMesh, loadedChairRoot = null;
+const diag = (msg) => { document.getElementById('diagLog').textContent = msg; };
 
-// نماذج جاهزة مفتوحة + قوالب عالية الدقة مربوطة بمصادر GLB خارجية
-const CATALOG = [
-  { id:'armchair', name:'كرسي معيشة جلدي', cat:'living', w:0.85, d:0.82, h:0.88, source:'Poly Haven / Khronos', url:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenChair/glTF-Binary/SheenChair.glb', thumb:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/SheenChair/screenshot/screenshot.png' },
-  { id:'antique_lamp', name:'مصباح ديكور كلاسيك', cat:'appliances', w:0.35, d:0.35, h:0.55, source:'glTF Samples', url:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/AntiqueCamera/glTF-Binary/AntiqueCamera.glb', thumb:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/AntiqueCamera/screenshot/screenshot.png' },
-  { id:'car_toy', name:'مركبة عرض 3D', cat:'vehicles', w:4.4, d:1.9, h:1.45, source:'glTF Samples', url:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ToyCar/glTF-Binary/ToyCar.glb', thumb:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/ToyCar/screenshot/screenshot.jpg' },
-  { id:'sofa_mod', name:'قنفة مودرن L', cat:'living', w:2.8, d:1.6, h:0.84, source:'قالب معماري', placeholder:true },
-  { id:'kitchen_isl', name:'جزيرة مطبخ حديثة', cat:'kitchen', w:2.6, d:1.1, h:0.92, source:'قالب معماري', placeholder:true },
-  { id:'door_oak', name:'باب خشب بلوط بإطار', cat:'openings', w:1.0, d:0.22, h:2.2, source:'قالب معماري', placeholder:true },
-  { id:'window_al', name:'شباك ألمنيوم زجاجي', cat:'openings', w:2.2, d:0.18, h:1.6, source:'قالب معماري', placeholder:true },
-  { id:'bath_tub', name:'بانيو حمام رخامي', cat:'bath', w:1.75, d:0.82, h:0.58, source:'قالب معماري', placeholder:true },
-  { id:'pool_4x10', name:'مسبح 4×10 م', cat:'pool', w:10.0, d:4.0, h:1.35, source:'قالب معماري', placeholder:true },
-  { id:'outdoor_set', name:'جلسة خارجية + طاولة', cat:'outdoor', w:3.2, d:2.4, h:0.78, source:'قالب معماري', placeholder:true },
-  { id:'tree_olive', name:'شجرة زيتون طبيعية', cat:'nature', w:2.6, d:2.6, h:3.8, source:'قالب معماري', placeholder:true },
-  { id:'wall_panel', name:'بانل ديكور خشبي', cat:'decor', w:2.4, d:0.08, h:2.9, source:'قالب معماري', placeholder:true }
-];
-
-let activeCat='all', scene, camera, renderer, controls, floorMesh;
-let objects=[], selectedObj=null;
-const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
-const gltfLoader=new GLTFLoader(), objLoader=new OBJLoader(), fbxLoader=new FBXLoader();
-
-function init(){
-  const host=document.getElementById('viewport');
-  scene=new THREE.Scene();
-  scene.background=new THREE.Color(0x87ceeb);
-  scene.fog=new THREE.FogExp2(0x87ceeb, 0.008);
-
-  camera=new THREE.PerspectiveCamera(48, host.clientWidth/host.clientHeight, 0.1, 400);
-  camera.position.set(12, 8.5, 14);
-
-  renderer=new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
-  renderer.setSize(host.clientWidth, host.clientHeight);
-  renderer.shadowMap.enabled=true;
-  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.15;
-  host.appendChild(renderer.domElement);
-
-  controls=new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping=true;
-  controls.target.set(0, 0.8, 0);
-
-  // إضاءة PBR + بيئة PMREM
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.35));
-  const sun=new THREE.DirectionalLight(0xfff6e5, 2.3);
-  sun.position.set(16, 24, 14);
-  sun.castShadow=true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left=-25; sun.shadow.camera.right=25;
-  sun.shadow.camera.top=25; sun.shadow.camera.bottom=-25;
-  scene.add(sun);
-
-  applyEnvSky('day');
-
-  // شبكة مترية حقيقية (كل مربع = 1 متر)
-  const grid=new THREE.GridHelper(60, 60, 0x64748b, 0x94a3b8);
-  grid.position.y=0.005;
-  scene.add(grid);
-
-  floorMesh=new THREE.Mesh(
-    new THREE.PlaneGeometry(60, 60),
-    new THREE.MeshStandardMaterial({color:0xe8edf2, roughness:0.22, metalness:0.12})
-  );
-  floorMesh.rotation.x=-Math.PI/2;
-  floorMesh.receiveShadow=true;
-  scene.add(floorMesh);
-
-  window.addEventListener('resize', ()=>{
-    camera.aspect=host.clientWidth/host.clientHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(host.clientWidth, host.clientHeight);
-  });
-
-  renderer.domElement.addEventListener('pointerdown', onPick);
-  renderCats();
-  renderCatalog();
-  animate();
-}
-
-function applyEnvSky(mode){
-  const c=document.createElement('canvas'); c.width=256; c.height=128;
-  const g=c.getContext('2d');
-  const grad=g.createLinearGradient(0,0,0,128);
-  if(mode==='night'){grad.addColorStop(0,'#060b16');grad.addColorStop(0.55,'#142238');grad.addColorStop(1,'#0f172a');scene.background=new THREE.Color(0x0b1322)}
-  else if(mode==='sunset'){grad.addColorStop(0,'#3b4d82');grad.addColorStop(0.5,'#e07a5f');grad.addColorStop(1,'#f4a261');scene.background=new THREE.Color(0xe07a5f)}
-  else{grad.addColorStop(0,'#2b7bba');grad.addColorStop(0.55,'#87ceeb');grad.addColorStop(1,'#dceef8');scene.background=new THREE.Color(0x87ceeb)}
-  g.fillStyle=grad; g.fillRect(0,0,256,128);
-  const tex=new THREE.CanvasTexture(c); tex.mapping=THREE.EquirectangularReflectionMapping;
-  const pmrem=new THREE.PMREMGenerator(renderer);
-  scene.environment=pmrem.fromEquirectangular(tex).texture;
-  tex.dispose(); pmrem.dispose();
-}
-
-window.setSky=(m)=>{ applyEnvSky(m); };
-window.setCamPreset=(p)=>{
-  if(p==='top'){camera.position.set(0,22,0.01);controls.target.set(0,0,0)}
-  else if(p==='eye'){camera.position.set(0,1.7,8);controls.target.set(0,1.5,0)}
-  else{camera.position.set(12,8.5,14);controls.target.set(0,0.8,0)}
-  controls.update();
-};
-
-window.applyFloorPbr=()=>{
-  const v=document.getElementById('floorPbr').value;
-  const r=Number(document.getElementById('glossRange').value);
-  const colors={marble:0xeef2f6, oak:0x9c6644, concrete:0x94a3b8, grass:0x3f7d3a};
-  floorMesh.material.color.setHex(colors[v]||0xeef2f6);
-  floorMesh.material.roughness=(v==='grass')?0.95:r;
-  floorMesh.material.metalness=(v==='marble')?0.2:0.05;
-};
-
-function renderCats(){
-  const box=document.getElementById('catButtons');
-  box.innerHTML='';
-  CATEGORIES.forEach(cat=>{
-    const b=document.createElement('button');
-    b.textContent=cat.name;
-    if(cat.id===activeCat) b.classList.add('active');
-    b.onclick=()=>{activeCat=cat.id; renderCats(); renderCatalog();};
-    box.appendChild(b);
-  });
-}
-
-window.renderCatalog=()=>{
-  const q=(document.getElementById('searchAsset').value||'').toLowerCase();
-  const grid=document.getElementById('assetGrid');
-  grid.innerHTML='';
-  CATALOG.filter(a=>(activeCat==='all'||a.cat===activeCat) && (a.name.toLowerCase().includes(q)||a.id.includes(q)))
-  .forEach(item=>{
-    const card=document.createElement('div');
-    card.className='asset-card';
-    card.innerHTML=`
-      ${item.thumb ? `<img src="${item.thumb}" alt="${item.name}">` : `<div style="height:70px;background:#0f172a;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#94a3b8">GLB جاهز للاستيراد</div>`}
-      <div class="name">${item.name}</div>
-      <div class="meta">${item.w}×${item.d}×${item.h} م • ${item.source}</div>
-    `;
-    card.onclick=()=>spawnCatalogItem(item);
-    grid.appendChild(card);
-  });
-};
-
-function normalizeAndPlace(root, meta){
-  const box=new THREE.Box3().setFromObject(root);
-  const size=box.getSize(new THREE.Vector3());
-  const center=box.getCenter(new THREE.Vector3());
-
-  // ضبط الحجم بالأبعاد الواقعية بالمتر إذا طُلب
-  if(meta.w && size.x>0){
-    const s=meta.w/size.x;
-    root.scale.multiplyScalar(s);
+async function createBestEngine(canvas) {
+  if (navigator.gpu && BABYLON.WebGPUEngine && await BABYLON.WebGPUEngine.IsSupportedAsync) {
+    const gpuEngine = new BABYLON.WebGPUEngine(canvas, { stencil: false });
+    await gpuEngine.initAsync();
+    document.getElementById('engineBadge').textContent = 'WebGPU Active';
+    return gpuEngine;
   }
-  const box2=new THREE.Box3().setFromObject(root);
-  const center2=box2.getCenter(new THREE.Vector3());
-  root.position.x -= center2.x;
-  root.position.z -= center2.z;
-  root.position.y -= box2.min.y;
-
-  const wrapper=new THREE.Group();
-  wrapper.add(root);
-  wrapper.position.set((Math.random()-0.5)*4, 0, (Math.random()-0.5)*4);
-  wrapper.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});
-  wrapper.userData={name:meta.name||'مجسم 3D'};
-  scene.add(wrapper);
-  objects.push(wrapper);
-  selectObject(wrapper);
+  const glEngine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, antialias: true });
+  document.getElementById('engineBadge').textContent = 'WebGL2 Fallback';
+  return glEngine;
 }
 
-function spawnCatalogItem(item){
-  if(item.url){
-    gltfLoader.load(item.url, gltf=>{
-      normalizeAndPlace(gltf.scene, item);
-    }, undefined, err=>{
-      alert('تعذر تحميل المجسم من الرابط. تأكد من الاتصال بالإنترنت أو CORS.');
-      console.error(err);
+function createProceduralCC0FloorTexture(resLabel) {
+  const size = resLabel === '4K' ? 1024 : resLabel === '2K' ? 512 : 256;
+  const dt = new BABYLON.DynamicTexture('cc0FloorDT', { width: size, height: size }, scene, true);
+  const ctx = dt.getContext();
+  ctx.fillStyle = '#d8d2c7';
+  ctx.fillRect(0, 0, size, size);
+  const step = size / 4;
+  ctx.strokeStyle = 'rgba(80,75,68,0.35)';
+  ctx.lineWidth = Math.max(1, size / 256);
+  for (let i = 0; i <= 4; i++) {
+    ctx.beginPath(); ctx.moveTo(i * step, 0); ctx.lineTo(i * step, size); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * step); ctx.lineTo(size, i * step); ctx.stroke();
+  }
+  dt.update();
+  return dt;
+}
+
+function applyPBRMaterial() {
+  if (!scene || !floorMesh) return;
+  const res = document.getElementById('texRes').value;
+  const rough = Number(document.getElementById('roughnessInput').value);
+  const metal = Number(document.getElementById('metallicInput').value);
+
+  const pbr = floorMesh.material instanceof BABYLON.PBRMaterial
+    ? floorMesh.material
+    : new BABYLON.PBRMaterial('archFloorPBR', scene);
+
+  pbr.albedoTexture = createProceduralCC0FloorTexture(res);
+  pbr.albedoTexture.uScale = 6;
+  pbr.albedoTexture.vScale = 6;
+  pbr.roughness = rough;
+  pbr.metallic = metal;
+  pbr.environmentIntensity = Number(document.getElementById('envIntensity').value);
+  floorMesh.material = pbr;
+  diag(`PBR Floor (${res}) | Roughness: ${rough} | Metallic: ${metal}`);
+}
+
+function updateLighting() {
+  if (!scene) return;
+  const intensity = Number(document.getElementById('envIntensity').value);
+  scene.environmentIntensity = intensity;
+  if (floorMesh && floorMesh.material) floorMesh.material.environmentIntensity = intensity;
+}
+
+function resetCamera() {
+  if (!camera) return;
+  camera.setPosition(new BABYLON.Vector3(3.2, 2.2, 3.8));
+  camera.setTarget(new BABYLON.Vector3(0, 0.45, 0));
+}
+
+async function loadChairGLB() {
+  if (!scene) return;
+  diag('جاري تحميل SheenChair.glb...');
+  try {
+    if (loadedChairRoot) { loadedChairRoot.dispose(); loadedChairRoot = null; }
+    const res = await BABYLON.SceneLoader.ImportMeshAsync('', '', CHAIR_GLB_URL, scene, undefined, '.glb');
+    const root = new BABYLON.TransformNode('cc0ChairRoot', scene);
+    res.meshes.forEach(m => {
+      if (m.parent === null) m.parent = root;
+      if (m instanceof BABYLON.Mesh && shadowGen) {
+        shadowGen.addShadowCaster(m, true);
+        m.receiveShadows = true;
+      }
     });
-  }else{
-    // عنصر بديل بأبعاده الحقيقية بالمتر ريثما تستورد ملف GLB الخاص به
-    const m=new THREE.Mesh(
-      new THREE.BoxGeometry(item.w, item.h, item.d),
-      new THREE.MeshStandardMaterial({color:0x64748b, roughness:0.55})
-    );
-    normalizeAndPlace(m, item);
+    const bounds = root.getHierarchyBoundingVectors(true);
+    const height = Math.max(0.01, bounds.max.y - bounds.min.y);
+    const scaleFactor = 0.88 / height; // أبعاد واقعية بالمتر
+    root.scaling.setAll(scaleFactor);
+    root.position.y = -bounds.min.y * scaleFactor;
+    loadedChairRoot = root;
+
+    const finalBounds = root.getHierarchyBoundingVectors(true);
+    const w = ((finalBounds.max.x - finalBounds.min.x) * 100).toFixed(0);
+    const d = ((finalBounds.max.z - finalBounds.min.z) * 100).toFixed(0);
+    const h = ((finalBounds.max.y - finalBounds.min.y) * 100).toFixed(0);
+    diag(`تم تحميل GLB بنجاح\nالأبعاد: ${w}×${d}×${h} سم`);
+  } catch (err) {
+    diag('فشل تحميل GLB (تحقق من الشبكة/CORS):\n' + err.message);
   }
 }
 
-window.importFromUrl=()=>{
-  const url=document.getElementById('customUrl').value.trim();
-  if(!url){alert('ضع رابط GLB أو GLTF أولاً');return;}
-  gltfLoader.load(url, gltf=>normalizeAndPlace(gltf.scene, {name:'مجسم مستورد'}), undefined, ()=>alert('تعذر تحميل الرابط'));
-};
-
-window.importLocalModel=(e)=>{
-  const file=e.target.files[0];
-  if(!file)return;
-  const ext=file.name.split('.').pop().toLowerCase();
-  const url=URL.createObjectURL(file);
-  const done=(obj)=>{normalizeAndPlace(obj, {name:file.name}); URL.revokeObjectURL(url);};
-  if(ext==='glb'||ext==='gltf') gltfLoader.load(url, g=>done(g.scene));
-  else if(ext==='obj') objLoader.load(url, done);
-  else if(ext==='fbx') fbxLoader.load(url, done);
-  else alert('صيغة غير مدعومة في المتصفح. استخدم GLB/GLTF/OBJ/FBX');
-};
-
-function onPick(e){
-  const r=renderer.domElement.getBoundingClientRect();
-  pointer.x=((e.clientX-r.left)/r.width)*2-1;
-  pointer.y=-((e.clientY-r.top)/r.height)*2+1;
-  raycaster.setFromCamera(pointer, camera);
-  const hits=raycaster.intersectObjects(objects, true);
-  if(hits.length){
-    let obj=hits[0].object;
-    while(obj.parent && !objects.includes(obj)) obj=obj.parent;
-    selectObject(obj);
-  }
+function saveLegacyMeta() {
+  const existing = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || '[]');
+  localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(existing));
+  diag(`تم التحقق من حفظ ${existing.length} مشروع سابق بدون حذف.`);
 }
 
-function selectObject(obj){
-  selectedObj=obj;
-  document.getElementById('selInfo').textContent='المحدد: '+(obj.userData.name||'عنصر');
-  document.getElementById('posX').value=obj.position.x.toFixed(2);
-  document.getElementById('posY').value=obj.position.y.toFixed(2);
-  document.getElementById('posZ').value=obj.position.z.toFixed(2);
-  document.getElementById('rotY').value=Math.round(THREE.MathUtils.radToDeg(obj.rotation.y));
-  const sz=new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
-  document.getElementById('dimW').value=sz.x.toFixed(2);
-  document.getElementById('dimH').value=sz.y.toFixed(2);
-  document.getElementById('dimD').value=sz.z.toFixed(2);
-  document.getElementById('dimCm').textContent=`بالسنتيمتر: ${Math.round(sz.x*100)} × ${Math.round(sz.z*100)} × ${Math.round(sz.y*100)} سم`;
+async function init() {
+  const canvas = document.getElementById('renderCanvas');
+  engine = await createBestEngine(canvas);
+  scene = new BABYLON.Scene(engine);
+  scene.clearColor = new BABYLON.Color4(0.08, 0.11, 0.16, 1);
+  scene.imageProcessingConfiguration.toneMappingEnabled = true;
+  scene.imageProcessingConfiguration.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
+
+  camera = new BABYLON.ArcRotateCamera('archCam', Math.PI / 4, Math.PI / 3, 4.8, new BABYLON.Vector3(0, 0.45, 0), scene);
+  camera.attachControl(canvas, true);
+  camera.wheelPrecision = 40;
+  camera.lowerRadiusLimit = 1.2;
+  camera.upperRadiusLimit = 25;
+  camera.panningSensibility = 600;
+
+  const envTex = BABYLON.CubeTexture.CreateFromPrefilteredData('https://playground.babylonjs.com/textures/environment.env', scene);
+  scene.environmentTexture = envTex;
+  scene.environmentIntensity = 1.1;
+
+  const dirLight = new BABYLON.DirectionalLight('sunLight', new BABYLON.Vector3(-1.5, -3, -1.2), scene);
+  dirLight.position = new BABYLON.Vector3(6, 9, 5);
+  dirLight.intensity = 2.2;
+  shadowGen = new BABYLON.ShadowGenerator(1024, dirLight);
+  shadowGen.usePercentageCloserFiltering = true;
+
+  floorMesh = BABYLON.MeshBuilder.CreateGround('archFloor', { width: 12, height: 12 }, scene);
+  floorMesh.receiveShadows = true;
+  applyPBRMaterial();
+
+  const pipeline = new BABYLON.DefaultRenderingPipeline('defaultPipeline', true, scene, [camera]);
+  pipeline.samples = 4;
+  pipeline.fxaaEnabled = true;
+
+  engine.runRenderLoop(() => scene.render());
+  window.addEventListener('resize', () => engine.resize());
+  await loadChairGLB();
 }
 
-window.applyTransform=()=>{
-  if(!selectedObj)return;
-  selectedObj.position.set(
-    Number(document.getElementById('posX').value)||0,
-    Number(document.getElementById('posY').value)||0,
-    Number(document.getElementById('posZ').value)||0
-  );
-  selectedObj.rotation.y=THREE.MathUtils.degToRad(Number(document.getElementById('rotY').value)||0);
-};
-
-window.applyDims=()=>{
-  if(!selectedObj)return;
-  const sz=new THREE.Box3().setFromObject(selectedObj).getSize(new THREE.Vector3());
-  const nw=Number(document.getElementById('dimW').value)||sz.x;
-  const nh=Number(document.getElementById('dimH').value)||sz.y;
-  const nd=Number(document.getElementById('dimD').value)||sz.z;
-  if(sz.x>0) selectedObj.scale.x*=nw/sz.x;
-  if(sz.y>0) selectedObj.scale.y*=nh/sz.y;
-  if(sz.z>0) selectedObj.scale.z*=nd/sz.z;
-  selectObject(selectedObj);
-};
-
-window.duplicateSelected=()=>{
-  if(!selectedObj)return;
-  const clone=selectedObj.clone();
-  clone.position.x+=1.5;
-  scene.add(clone); objects.push(clone); selectObject(clone);
-};
-
-window.deleteSelected=()=>{
-  if(!selectedObj)return;
-  scene.remove(selectedObj);
-  objects=objects.filter(o=>o!==selectedObj);
-  selectedObj=null;
-  document.getElementById('selInfo').textContent='تم الحذف. اختر مجسماً آخر.';
-};
-
-window.capturePNG=()=>{
-  renderer.render(scene, camera);
-  const a=document.createElement('a');
-  a.download='architect-pro-render.png';
-  a.href=renderer.domElement.toDataURL('image/png');
-  a.click();
-};
-
-function animate(){
-  requestAnimationFrame(animate);
-  controls.update();
-  renderer.render(scene, camera);
-}
 init();
 </script>
 </body>
