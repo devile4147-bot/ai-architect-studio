@@ -1,1 +1,361 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Architect Studio</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10151f;color:#edf2fa;font-family:Tahoma,Arial}
+header{height:65px;background:#171f2d;border-bottom:1px solid #303c4e;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
+.logo{font-size:19px;font-weight:bold;color:#fff}
+.logo span{color:#e7a94b}
+button,.btn{border:0;border-radius:8px;padding:11px 15px;background:#d99b3e;color:#171717;font-weight:bold;cursor:pointer}
+button.secondary{background:#293548;color:#fff}
+button.danger{background:#813c43;color:white}
+input,textarea{background:#202b3b;color:white;border:1px solid #39485d;padding:12px;border-radius:8px;width:100%;font:inherit}
+textarea{min-height:90px;resize:vertical}
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 65px)}
+aside{background:#151d2a;border-left:1px solid #303c4e;padding:17px}
+nav button{display:block;width:100%;text-align:right;margin:7px 0;background:transparent;color:#bdc9d9}
+nav button.active{background:#293548;color:#f3b34f}
+main{padding:22px;min-width:0}
+h1{font-size:24px;margin:4px 0 10px}
+.muted{color:#9eacbf;font-size:13px;line-height:1.8}
+.panel{background:#192332;border:1px solid #303d50;border-radius:13px;padding:18px;margin:15px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px}
+.stat{background:#202c3d;border-radius:10px;padding:17px}
+.stat strong{display:block;font-size:25px;color:#f1b34d;margin-top:8px}
+.hidden{display:none!important}
+.project{background:#202b3b;border:1px solid #35445a;border-radius:10px;padding:15px}
+.project h3{margin:0 0 8px}
+.project button{margin:8px 4px 0 0}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.editor{display:grid;grid-template-columns:1fr 260px;gap:13px}
+canvas#plan{width:100%;height:520px;background:#f4f5f6;border-radius:9px;touch-action:none;display:block}
+#view3d{height:520px;background:#111a27;border-radius:9px;overflow:hidden}
+#view3d canvas{width:100%;height:100%;display:block}
+.tool{background:#29384c;color:#fff}
+.tool.active{background:#d99b3e;color:#151515}
+label{display:block;margin:12px 0 7px;font-size:13px;color:#b9c5d5}
+@media(max-width:750px){
+.layout{grid-template-columns:1fr}
+aside{padding:8px;border:0}
+nav{display:flex;overflow:auto;gap:5px}
+nav button{white-space:nowrap;width:auto;margin:0}
+main{padding:13px}
+.editor{grid-template-columns:1fr}
+canvas#plan,#view3d{height:390px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">AI <span>ARCHITECT</span> STUDIO</div>
+ <button onclick="newProject()">+ مشروع جديد</button>
+</header>
 
+<div class="layout">
+<aside>
+ <div class="muted">استوديو التصميم المعماري</div>
+ <nav>
+  <button class="active" onclick="page('home',this)">⌂ الرئيسية</button>
+  <button onclick="page('projects',this)">▤ مشاريعي</button>
+  <button onclick="page('editor',this)">✎ محرر المخططات</button>
+  <button onclick="page('about',this)">⚙ حول الاستوديو</button>
+ </nav>
+ <div class="panel">
+  <div class="muted">نسخة التطوير</div>
+  <strong>Architect Studio 1.1</strong>
+ </div>
+</aside>
+
+<main>
+<section id="home">
+ <h1>مرحباً بك في استوديو المعماري</h1>
+ <p class="muted">مساحة واحدة لإنشاء المشاريع المعمارية وتطوير المخططات والتصميم ثلاثي الأبعاد.</p>
+ <div class="cards">
+  <div class="stat">المشاريع<strong id="count">0</strong></div>
+  <div class="stat">المخططات<strong>2D</strong></div>
+  <div class="stat">التصميم<strong>3D</strong></div>
+ </div>
+ <div class="panel">
+  <h3>ابدأ مشروعك</h3>
+  <p class="muted">أنشئ تصميماً جديداً أو ارفع مخططاً موجوداً عندك.</p>
+  <button onclick="newProject()">إنشاء مشروع</button>
+  <button class="secondary" onclick="page('projects')">عرض المشاريع</button>
+ </div>
+ <div class="panel">
+  <h3>أحدث المشاريع</h3>
+  <div id="recent" class="cards"></div>
+ </div>
+</section>
+
+<section id="projects" class="hidden">
+ <h1>مشاريعي</h1>
+ <p class="muted">مشاريعك المحفوظة على هذا الجهاز.</p>
+ <button onclick="newProject()">+ إنشاء مشروع جديد</button>
+ <div id="projectList" class="cards" style="margin-top:17px"></div>
+</section>
+
+<section id="create" class="hidden">
+ <h1>إنشاء مشروع معماري</h1>
+ <div class="panel">
+  <label>اسم المشروع</label>
+  <input id="projectName" placeholder="مثلاً: تصميم منزل المزرعة">
+  <label>وصف المشروع والأبعاد</label>
+  <textarea id="projectDesc" placeholder="اكتب وصف المبنى والأبعاد وعدد الغرف والطوابق..."></textarea>
+  <label>رفع مخطط موجود (صورة أو PDF)</label>
+  <input id="planFile" type="file" accept="image/*,.pdf">
+  <div id="fileName" class="muted"></div>
+  <div class="toolbar">
+   <button onclick="createProject()">إنشاء المشروع</button>
+   <button class="secondary" onclick="page('home')">إلغاء</button>
+  </div>
+ </div>
+</section>
+
+<section id="editor" class="hidden">
+ <h1 id="editorTitle">محرر التصميم</h1>
+ <p class="muted">ارسم الجدران في مخطط 2D، ثم شاهد نموذجاً ثلاثي الأبعاد مبنياً منها.</p>
+ <div class="toolbar">
+  <button class="tool active" id="wallTool" onclick="setTool('wall')">رسم جدار</button>
+  <button class="tool" onclick="setTool('select')">تحديد</button>
+  <button class="secondary" onclick="undoWall()">تراجع</button>
+  <button class="secondary" onclick="clearPlan()">مسح المخطط</button>
+  <button class="secondary" onclick="show2D()">2D</button>
+  <button class="secondary" onclick="show3D()">3D</button>
+  <button class="secondary" onclick="exportDXF()">تصدير DXF</button>
+  <button class="secondary" onclick="exportGLB()">تصدير GLB</button>
+ </div>
+ <div class="editor">
+  <div>
+   <div id="area2d">
+    <canvas id="plan" width="1000" height="650"></canvas>
+   </div>
+   <div id="area3d" class="hidden">
+    <div id="view3d"></div>
+   </div>
+  </div>
+  <div class="panel">
+   <h3>خصائص التصميم</h3>
+   <label>ارتفاع الجدار (متر)</label>
+   <input id="wallHeight" type="number" value="3" min="1" max="10" step=".1">
+   <label>سمك الجدار (متر)</label>
+   <input id="wallThickness" type="number" value=".2" min=".05" max="1" step=".05">
+   <label>مقياس الرسم</label>
+   <div class="muted">20 بكسل = متر واحد</div>
+   <hr style="border-color:#39485d">
+   <div class="muted" id="wallCount">عدد الجدران: 0</div>
+   <div class="muted">اسحب إصبعك أو الماوس لرسم الجدار.</div>
+   <button style="width:100%;margin-top:14px" onclick="saveProject()">حفظ المشروع</button>
+  </div>
+ </div>
+</section>
+
+<section id="about" class="hidden">
+ <h1>عن AI Architect Studio</h1>
+ <div class="panel">
+  <h3>رؤيتنا</h3>
+  <p class="muted">بناء استوديو معماري يجمع الرسم الهندسي، والنمذجة ثلاثية الأبعاد، والرندر الواقعي، وأدوات الذكاء الاصطناعي.</p>
+ </div>
+</section>
+</main>
+</div>
+
+<script>
+let projects=JSON.parse(localStorage.getItem('architectProjects')||'[]');
+let current=null, tool='wall', walls=[], drawing=false, start=null;
+let scene, camera, renderer, controls, model, threeLoaded=false, THREE, OrbitControls, GLTFExporter;
+const canvas=document.getElementById('plan');
+const ctx=canvas.getContext('2d');
+
+function page(id,btn){
+ document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+ if(btn){document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
+ if(id==='projects')renderProjects();
+ if(id==='home')renderHome();
+ if(id==='editor')drawPlan();
+}
+function newProject(){page('create')}
+
+document.getElementById('planFile').addEventListener('change',e=>{
+ document.getElementById('fileName').textContent=e.target.files[0]?.name||'';
+});
+
+function createProject(){
+ const name=document.getElementById('projectName').value.trim();
+ if(!name){alert('اكتب اسم المشروع');return}
+ const file=document.getElementById('planFile').files[0];
+ current={id:Date.now(),name,desc:document.getElementById('projectDesc').value,date:new Date().toLocaleDateString('ar-IQ'),fileName:file?.name||'',walls:[]};
+ walls=[];projects.unshift(current);saveAll();
+ openProject(current.id);
+}
+function saveAll(){localStorage.setItem('architectProjects',JSON.stringify(projects))}
+function saveProject(){
+ if(!current)return;
+ current.walls=walls;saveAll();alert('تم حفظ المشروع على هذا الجهاز');
+}
+function openProject(id){
+ current=projects.find(p=>p.id===id);if(!current)return;
+ walls=current.walls||[];document.getElementById('editorTitle').textContent=current.name;
+ page('editor');
+}
+function deleteProject(id){
+ if(!confirm('هل تريد حذف المشروع؟'))return;
+ projects=projects.filter(p=>p.id!==id);saveAll();renderProjects();renderHome();
+}
+function renderProjects(){
+ const box=document.getElementById('projectList');
+ box.innerHTML='';
+ projects.forEach(p=>{
+  const el=document.createElement('div');el.className='project';
+  const h=document.createElement('h3');h.textContent=p.name;
+  const d=document.createElement('p');d.className='muted';d.textContent='تاريخ الإنشاء: '+p.date;
+  const open=document.createElement('button');open.textContent='فتح المشروع';open.onclick=()=>openProject(p.id);
+  const del=document.createElement('button');del.textContent='حذف';del.className='danger';del.onclick=()=>deleteProject(p.id);
+  el.append(h,d);if(p.fileName){const f=document.createElement('p');f.className='muted';f.textContent='الملف: '+p.fileName;el.append(f)}
+  el.append(open,del);box.append(el);
+ });
+ if(!projects.length)box.innerHTML='<p class="muted">لا توجد مشاريع بعد.</p>';
+ document.getElementById('count').textContent=projects.length;
+}
+function renderHome(){
+ document.getElementById('count').textContent=projects.length;
+ const box=document.getElementById('recent');box.innerHTML='';
+ projects.slice(0,3).forEach(p=>{
+  const el=document.createElement('div');el.className='project';
+  const h=document.createElement('h3');h.textContent=p.name;
+  const b=document.createElement('button');b.textContent='فتح';b.onclick=()=>openProject(p.id);
+  el.append(h,b);box.append(el);
+ });
+ if(!projects.length)box.innerHTML='<p class="muted">ابدأ بإنشاء مشروعك الأول.</p>';
+}
+function setTool(t){
+ tool=t;document.getElementById('wallTool').classList.toggle('active',t==='wall');
+}
+function undoWall(){
+ if(walls.length){walls.pop();drawPlan();}
+}
+function drawPlan(){
+ ctx.fillStyle='#f4f5f6';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.strokeStyle='#dce1e5';ctx.lineWidth=1;
+ for(let x=0;x<1000;x+=20){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,650);ctx.stroke()}
+ for(let y=0;y<650;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1000,y);ctx.stroke()}
+ walls.forEach(w=>{
+  ctx.strokeStyle='#28384b';ctx.lineWidth=Math.max(4,(Number(document.getElementById('wallThickness').value)||.2)*20);
+  ctx.lineCap='square';ctx.beginPath();ctx.moveTo(w.x1,w.y1);ctx.lineTo(w.x2,w.y2);ctx.stroke();
+ });
+ document.getElementById('wallCount').textContent='عدد الجدران: '+walls.length;
+}
+function pos(e){
+ const r=canvas.getBoundingClientRect();
+ return {x:Math.round((e.clientX-r.left)*canvas.width/r.width),y:Math.round((e.clientY-r.top)*canvas.height/r.height)};
+}
+canvas.addEventListener('pointerdown',e=>{
+ if(tool!=='wall')return;
+ drawing=true;start=pos(e);canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointerup',e=>{
+ if(!drawing||!start)return;
+ const end=pos(e);drawing=false;
+ if(Math.hypot(end.x-start.x,end.y-start.y)>8){
+  walls.push({x1:start.x,y1:start.y,x2:end.x,y2:end.y});
+  drawPlan();
+ }
+ start=null;
+});
+function clearPlan(){if(confirm('مسح جميع الجدران؟')){walls=[];drawPlan()}}
+function show2D(){
+ document.getElementById('area2d').classList.remove('hidden');
+ document.getElementById('area3d').classList.add('hidden');
+ drawPlan();
+}
+async function loadThree(){
+ if(threeLoaded)return true;
+ try{
+  THREE = await import('three');
+  const oc = await import('three/addons/controls/OrbitControls.js');
+  const ge = await import('three/addons/exporters/GLTFExporter.js');
+  OrbitControls = oc.OrbitControls;
+  GLTFExporter = ge.GLTFExporter;
+  threeLoaded = true;
+  return true;
+ }catch(err){
+  alert('تعذر تحميل محرك 3D. تأكد من الاتصال بالإنترنت.');
+  return false;
+ }
+}
+async function show3D(){
+ document.getElementById('area2d').classList.add('hidden');
+ document.getElementById('area3d').classList.remove('hidden');
+ const ok = await loadThree();
+ if(ok) build3D();
+}
+function build3D(){
+ const host=document.getElementById('view3d');
+ if(renderer){renderer.dispose();host.innerHTML=''}
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x111a27);
+ camera=new THREE.PerspectiveCamera(45,host.clientWidth/host.clientHeight,.1,1000);
+ camera.position.set(14,12,17);
+ renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setSize(host.clientWidth,host.clientHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ host.appendChild(renderer.domElement);
+ controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+ scene.add(new THREE.HemisphereLight(0xffffff,0x586070,2));
+ const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(5,12,8);scene.add(light);
+ const grid=new THREE.GridHelper(50,50,0x718096,0x344155);scene.add(grid);
+ model=new THREE.Group();
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(50,.08,50),new THREE.MeshStandardMaterial({color:0xb6b4ad}));
+ floor.position.y=-.1;model.add(floor);
+ const height=Math.max(1,Number(document.getElementById('wallHeight').value)||3);
+ const thick=Math.max(.05,Number(document.getElementById('wallThickness').value)||.2);
+ const mat=new THREE.MeshStandardMaterial({color:0xe4e1d8});
+ walls.forEach(w=>{
+  const x1=(w.x1-500)/20,z1=(w.y1-325)/20;
+  const x2=(w.x2-500)/20,z2=(w.y2-325)/20;
+  const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
+  if(len<.1)return;
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(len,height,thick),mat);
+  mesh.position.set((x1+x2)/2,height/2,(z1+z2)/2);
+  mesh.rotation.y=-Math.atan2(dz,dx);
+  model.add(mesh);
+ });
+ scene.add(model);
+ function animate(){if(!renderer)return;requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}
+ animate();
+}
+function exportDXF(){
+ let data='0\nSECTION\n2\nENTITIES\n';
+ walls.forEach(w=>{
+  const x1=(w.x1-500)/20,y1=-(w.y1-325)/20,x2=(w.x2-500)/20,y2=-(w.y2-325)/20;
+  data+=`0\nLINE\n8\nWALLS\n10\n${x1}\n20\n${y1}\n30\n0\n11\n${x2}\n21\n${y2}\n31\n0\n`;
+ });
+ data+='0\nENDSEC\n0\nEOF';
+ downloadBlob(new Blob([data],{type:'application/dxf'}),'architect-plan.dxf');
+}
+function exportGLB(){
+ if(!model||!GLTFExporter){alert('افتح عرض 3D أولاً');return}
+ new GLTFExporter().parse(model,result=>{
+  const blob=new Blob([result],{type:'model/gltf-binary'});
+  downloadBlob(blob,'architect-model.glb');
+ },error=>alert('تعذر التصدير: '+error),{binary:true});
+}
+function downloadBlob(blob,name){
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
+}
+renderHome();renderProjects();drawPlan();
+</script>
+</body>
+</html>
