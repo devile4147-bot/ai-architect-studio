@@ -1,0 +1,201 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Architect Studio - Core Tests</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #10141c;
+      color: #f1f5f9;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 850px;
+      margin: auto;
+    }
+
+    h1 {
+      color: #fff;
+    }
+
+    .subtitle {
+      color: #94a3b8;
+    }
+
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 24px 0;
+    }
+
+    .card {
+      flex: 1;
+      min-width: 130px;
+      padding: 18px;
+      background: #1e293b;
+      border-radius: 12px;
+    }
+
+    .number {
+      display: block;
+      margin-top: 8px;
+      font-size: 28px;
+      font-weight: bold;
+    }
+
+    .passed {
+      color: #22c55e;
+    }
+
+    .failed {
+      color: #ef4444;
+    }
+
+    .result {
+      padding: 14px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      background: #1e293b;
+      border-right: 4px solid #64748b;
+    }
+
+    .result.success {
+      border-color: #22c55e;
+    }
+
+    .result.error {
+      border-color: #ef4444;
+    }
+
+    .error-message {
+      margin-top: 8px;
+      color: #fca5a5;
+      direction: ltr;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+
+    button {
+      padding: 13px 22px;
+      background: #dc2626;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    #status {
+      margin: 20px 0;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <h1>AI Architect Studio</h1>
+    <p class="subtitle">Project Core - Automated Tests</p>
+
+    <button id="runButton">تشغيل الاختبارات</button>
+
+    <div id="status">جاري تجهيز الاختبارات...</div>
+
+    <section class="summary">
+      <div class="card">
+        إجمالي الاختبارات
+        <span class="number" id="total">0</span>
+      </div>
+
+      <div class="card">
+        ناجحة
+        <span class="number passed" id="passed">0</span>
+      </div>
+
+      <div class="card">
+        فاشلة
+        <span class="number failed" id="failed">0</span>
+      </div>
+    </section>
+
+    <section id="results"></section>
+  </main>
+
+  <script type="module">
+    import { runCoreTests } from "./core.test.js";
+
+    const button = document.getElementById("runButton");
+    const status = document.getElementById("status");
+    const resultsContainer = document.getElementById("results");
+
+    function displayResults(report) {
+      document.getElementById("total").textContent = report.total;
+      document.getElementById("passed").textContent = report.passed;
+      document.getElementById("failed").textContent = report.failed;
+
+      resultsContainer.innerHTML = "";
+
+      report.results.forEach(result => {
+        const item = document.createElement("div");
+
+        item.className = "result " +
+          (result.status === "PASS" ? "success" : "error");
+
+        const title = document.createElement("strong");
+
+        title.textContent =
+          (result.status === "PASS" ? "✅ " : "❌ ") +
+          result.name;
+
+        item.appendChild(title);
+
+        if (result.error) {
+          const error = document.createElement("div");
+          error.className = "error-message";
+          error.textContent = result.error;
+          item.appendChild(error);
+        }
+
+        resultsContainer.appendChild(item);
+      });
+
+      status.textContent = report.success
+        ? "اكتملت الاختبارات بنجاح."
+        : "اكتملت الاختبارات، توجد أخطاء تحتاج إلى إصلاح.";
+    }
+
+    button.addEventListener("click", () => {
+      button.disabled = true;
+      status.textContent = "جاري تشغيل الاختبارات...";
+
+      try {
+        const report = runCoreTests();
+        displayResults(report);
+      } catch (error) {
+        status.textContent = "تعذر تشغيل الاختبارات: " + error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    button.click();
+  </script>
+</body>
+</html>
+```
