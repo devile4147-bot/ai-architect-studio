@@ -740,11 +740,35 @@ function finishDrag(e){
     else{pushUndo();[[a.x,a.z,b.x,a.z],[b.x,a.z,b.x,b.z],[b.x,b.z,a.x,b.z],[a.x,b.z,a.x,a.z]].forEach(([x1,z1,x2,z2])=>currentProject.model.walls.push({id:uid('w'),level:lv,x1,z1,x2,z2,heightM:wH,thicknessCm:wT,type:'external',material:mat,layer:'walls',openings:[]}));lastAction='إضافة مستطيل';}
   }
   else if(activeTool==='move'&&selectedRef){
-    const target=selectedRef.kind==='element'?currentProject.model.elements.find(x=>x.id===selectedRef.id):currentProject.model.walls.find(x=>x.id===selectedRef.id);
-    const lKey=selectedRef.kind==='wall'?'walls':(target?.layer||'structure');
-    if(isLayerLocked(lKey)){warnLocked(lKey);}
-    else{pushUndo();if(selectedRef.kind==='element'&&target){target.x=b.x;target.z=b.z;}else if(target){const dx=b.x-a.x,dz=b.z-a.z;target.x1+=dx;target.x2+=dx;target.z1+=dz;target.z2+=dz;}lastAction='تحريك';}
+  const target=selectedRef.kind==='element'
+    ? currentProject.model.elements.find(x=>x.id===selectedRef.id)
+    : currentProject.model.walls.find(x=>x.id===selectedRef.id);
+
+  if(target){
+    const layerKey=selectedRef.kind==='wall'
+      ? 'walls'
+      : (target.layer||'structure');
+
+    if(isLayerLocked(layerKey)){
+      warnLocked(layerKey);
+    }else{
+      const dx=b.x-a.x;
+      const dz=b.z-a.z;
+
+      if(selectedRef.kind==='element'){
+        target.x=+(target.x+dx).toFixed(3);
+        target.z=+(target.z+dz).toFixed(3);
+      }else{
+        target.x1=+(target.x1+dx).toFixed(3);
+        target.x2=+(target.x2+dx).toFixed(3);
+        target.z1=+(target.z1+dz).toFixed(3);
+        target.z2=+(target.z2+dz).toFixed(3);
+      }
+
+      lastAction='تحريك';
+    }
   }
+}
   try{if(activePointerId!==null)canvas2d.releasePointerCapture(activePointerId);}catch{}
   activePointerId=null;dragStart=null;dragCurrent=null;syncAll();
 }
