@@ -497,32 +497,225 @@ function warnLocked(layerKey){
 
 canvas2d.addEventListener('pointerdown',e=>{
   const pt=toWorld(e), hit=hitTest(pt);
-  if(isReadOnly){selectedRef=hit;syncAll();return;}
-  const mat=document.getElementById('ctxMat')?.value||'plaster',wH=Number(document.getElementById('ctxWallH')?.value)||3.0,wT=Number(document.getElementById('ctxWallT')?.value)||20;
+
+  if(isReadOnly){
+    selectedRef=hit;
+    syncAll();
+    return;
+  }
+
+  const mat=document.getElementById('ctxMat')?.value||'plaster';
+  const wH=Number(document.getElementById('ctxWallH')?.value)||3.0;
+  const wT=Number(document.getElementById('ctxWallT')?.value)||20;
+
   setNotice('');
-  if(activeTool==='select'){selectedRef=hit;lastAction='تحديد';syncAll();return;}
-  if(activeTool==='eraser'&&hit){
-    const target = hit.kind==='wall' ? currentProject.model.walls.find(w=>w.id===hit.id) : currentProject.model.elements.find(el=>el.id===hit.id);
-    const lKey = hit.kind==='wall' ? 'walls' : (target?.layer||'structure');
-    if(isLayerLocked(lKey)) return warnLocked(lKey);
-    pushUndo();removeRef(hit);lastAction='حذف';syncAll();return;
-  }
-  if(activeTool==='rotate'&&hit&&hit.kind==='element'){const el=currentProject.model.elements.find(x=>x.id===hit.id);if(!el)return;if(isLayerLocked(el.layer))return warnLocked(el.layer);pushUndo();el.rot=(el.rot||0)+15;lastAction='تدوير';syncAll();return;}
-  if(activeTool==='dup'&&hit&&hit.kind==='element'){const el=currentProject.model.elements.find(x=>x.id===hit.id);if(!el)return;if(isLayerLocked(el.layer))return warnLocked(el.layer);pushUndo();const c=JSON.parse(JSON.stringify(el));c.id=uid('el');c.x+=1;currentProject.model.elements.push(c);selectedRef={kind:'element',id:c.id};lastAction='تكرار';syncAll();return;}
-  if(activeTool==='del'&&hit){const target=hit.kind==='wall'?currentProject.model.walls.find(w=>w.id===hit.id):currentProject.model.elements.find(el=>el.id===hit.id);const lKey=hit.kind==='wall'?'walls':(target?.layer||'structure');if(isLayerLocked(lKey))return warnLocked(lKey);pushUndo();removeRef(hit);lastAction='حذف';syncAll();return;}
-  if(activeTool==='paint'&&hit){const o=hit.kind==='wall'?currentProject.model.walls.find(x=>x.id===hit.id):currentProject.model.elements.find(x=>x.id===hit.id);const lKey=hit.kind==='wall'?'walls':(o?.layer||'structure');if(isLayerLocked(lKey))return warnLocked(lKey);if(o){pushUndo();o.material=mat;lastAction='طلاء';syncAll();}return;}
-  if(activeTool==='push_wall'&&hit&&hit.kind==='wall'){if(isLayerLocked('walls'))return warnLocked('walls');pushUndo();const w=currentProject.model.walls.find(x=>x.id===hit.id);if(w){w.heightM=+(w.heightM+0.4).toFixed(2);clampWallOpenings(w);}selectedRef=hit;lastAction='رفع جدار';syncAll();return;}
-  if((activeTool==='door'||activeTool==='window')&&hit&&hit.kind==='wall'){if(isLayerLocked('walls')||isLayerLocked('openings'))return warnLocked('openings');pushUndo();const w=currentProject.model.walls.find(x=>x.id===hit.id);const len=Math.hypot(w.x2-w.x1,w.z2-w.z1);const isDoor=activeTool==='door';w.openings.push({id:uid('op'),kind:activeTool,offsetM:+(len*hit.t).toFixed(2),widthM:isDoor?1.0:1.8,heightM:isDoor?2.15:1.3,sillM:isDoor?0:0.9});clampWallOpenings(w);selectedRef={kind:'wall',id:w.id};lastAction=isDoor?'إضافة باب':'إضافة شباك';syncAll();return;}
-  if(['column','slab','furniture','landscape'].includes(activeTool)){
-    const dMap={column:{w:0.4,d:0.4,h:wH,layer:'structure'},slab:{w:4,d:4,h:0.25,layer:'structure'},furniture:{w:2.2,d:0.95,h:0.85,layer:'furniture'},landscape:{w:2.4,d:2.4,h:3.2,layer:'landscape'}}[activeTool];
-    if(isLayerLocked(dMap.layer))return warnLocked(dMap.layer);
+
+  // MOVE TOOL
+  if(activeTool==='move'){
+    if(!hit){
+      selectedRef=null;
+      syncAll();
+      return;
+    }
+
+    const target=hit.kind==='element'
+      ? currentProject.model.elements.find(x=>x.id===hit.id)
+      : currentProject.model.walls.find(x=>x.id===hit.id);
+
+    if(!target)return;
+
+    const layerKey=hit.kind==='wall'?'walls':(target.layer||'structure');
+
+    if(isLayerLocked(layerKey)){
+      warnLocked(layerKey);
+      return;
+    }
+
+    selectedRef={kind:hit.kind,id:hit.id};
+
     pushUndo();
-    const el={id:uid('el'),level:level(),kind:activeTool,x:pt.x,z:pt.z,w:dMap.w,d:dMap.d,h:dMap.h,rot:0,material:mat,layer:dMap.layer};
-    currentProject.model.elements.push(el);selectedRef={kind:'element',id:el.id};lastAction='إضافة '+activeTool;syncAll();return;
+
+    activePointerId=e.pointerId;
+
+    try{
+      canvas2d.setPointerCapture(e.pointerId);
+    }catch{}
+
+    dragStart={x:pt.x,z:pt.z};
+    dragCurrent={x:pt.x,z:pt.z};
+
+    syncAll();
+    return;
   }
+
+  if(activeTool==='select'){
+    selectedRef=hit;
+    lastAction='تحديد';
+    syncAll();
+    return;
+  }
+
+  if(activeTool==='eraser'&&hit){
+    const target=hit.kind==='wall'
+      ? currentProject.model.walls.find(w=>w.id===hit.id)
+      : currentProject.model.elements.find(el=>el.id===hit.id);
+
+    const lKey=hit.kind==='wall'?'walls':(target?.layer||'structure');
+
+    if(isLayerLocked(lKey))return warnLocked(lKey);
+
+    pushUndo();
+    removeRef(hit);
+    lastAction='حذف';
+    syncAll();
+    return;
+  }
+
+  if(activeTool==='rotate'&&hit&&hit.kind==='element'){
+    const el=currentProject.model.elements.find(x=>x.id===hit.id);
+    if(!el)return;
+    if(isLayerLocked(el.layer))return warnLocked(el.layer);
+
+    pushUndo();
+    el.rot=(el.rot||0)+15;
+    lastAction='تدوير';
+    syncAll();
+    return;
+  }
+
+  if(activeTool==='dup'&&hit&&hit.kind==='element'){
+    const el=currentProject.model.elements.find(x=>x.id===hit.id);
+    if(!el)return;
+    if(isLayerLocked(el.layer))return warnLocked(el.layer);
+
+    pushUndo();
+    const c=JSON.parse(JSON.stringify(el));
+    c.id=uid('el');
+    c.x+=1;
+    currentProject.model.elements.push(c);
+    selectedRef={kind:'element',id:c.id};
+    lastAction='تكرار';
+    syncAll();
+    return;
+  }
+
+  if(activeTool==='del'&&hit){
+    const target=hit.kind==='wall'
+      ? currentProject.model.walls.find(w=>w.id===hit.id)
+      : currentProject.model.elements.find(el=>el.id===hit.id);
+
+    const lKey=hit.kind==='wall'?'walls':(target?.layer||'structure');
+
+    if(isLayerLocked(lKey))return warnLocked(lKey);
+
+    pushUndo();
+    removeRef(hit);
+    lastAction='حذف';
+    syncAll();
+    return;
+  }
+
+  if(activeTool==='paint'&&hit){
+    const o=hit.kind==='wall'
+      ? currentProject.model.walls.find(x=>x.id===hit.id)
+      : currentProject.model.elements.find(x=>x.id===hit.id);
+
+    const lKey=hit.kind==='wall'?'walls':(o?.layer||'structure');
+
+    if(isLayerLocked(lKey))return warnLocked(lKey);
+
+    if(o){
+      pushUndo();
+      o.material=mat;
+      lastAction='طلاء';
+      syncAll();
+    }
+    return;
+  }
+
+  if(activeTool==='push_wall'&&hit&&hit.kind==='wall'){
+    if(isLayerLocked('walls'))return warnLocked('walls');
+
+    pushUndo();
+    const w=currentProject.model.walls.find(x=>x.id===hit.id);
+
+    if(w){
+      w.heightM=+(w.heightM+0.4).toFixed(2);
+      clampWallOpenings(w);
+    }
+
+    selectedRef=hit;
+    lastAction='رفع جدار';
+    syncAll();
+    return;
+  }
+
+  if((activeTool==='door'||activeTool==='window')&&hit&&hit.kind==='wall'){
+    if(isLayerLocked('walls')||isLayerLocked('openings'))
+      return warnLocked('openings');
+
+    pushUndo();
+    const w=currentProject.model.walls.find(x=>x.id===hit.id);
+    const len=Math.hypot(w.x2-w.x1,w.z2-w.z1);
+    const isDoor=activeTool==='door';
+
+    w.openings.push({
+      id:uid('op'),
+      kind:activeTool,
+      offsetM:+(len*hit.t).toFixed(2),
+      widthM:isDoor?1.0:1.8,
+      heightM:isDoor?2.15:1.3,
+      sillM:isDoor?0:0.9
+    });
+
+    clampWallOpenings(w);
+    selectedRef={kind:'wall',id:w.id};
+    lastAction=isDoor?'إضافة باب':'إضافة شباك';
+    syncAll();
+    return;
+  }
+
+  if(['column','slab','furniture','landscape'].includes(activeTool)){
+    const dMap={
+      column:{w:0.4,d:0.4,h:wH,layer:'structure'},
+      slab:{w:4,d:4,h:0.25,layer:'structure'},
+      furniture:{w:2.2,d:0.95,h:0.85,layer:'furniture'},
+      landscape:{w:2.4,d:2.4,h:3.2,layer:'landscape'}
+    }[activeTool];
+
+    if(isLayerLocked(dMap.layer))return warnLocked(dMap.layer);
+
+    pushUndo();
+
+    const el={
+      id:uid('el'),
+      level:level(),
+      kind:activeTool,
+      x:pt.x,
+      z:pt.z,
+      w:dMap.w,
+      d:dMap.d,
+      h:dMap.h,
+      rot:0,
+      material:mat,
+      layer:dMap.layer
+    };
+
+    currentProject.model.elements.push(el);
+    selectedRef={kind:'element',id:el.id};
+    lastAction='إضافة '+activeTool;
+    syncAll();
+    return;
+  }
+
   activePointerId=e.pointerId;
-  try{canvas2d.setPointerCapture(e.pointerId);}catch{}
-  dragStart=pt;dragCurrent=pt;
+
+  try{
+    canvas2d.setPointerCapture(e.pointerId);
+  }catch{}
+
+  dragStart=pt;
+  dragCurrent=pt;
 });
 
 canvas2d.addEventListener('pointermove',e=>{
